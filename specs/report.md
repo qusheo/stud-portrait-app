@@ -1,6 +1,6 @@
 # Отчёт по ролям Playwright-агентов
 
-Дата: 24.11.2026. Приложение: stud-portrait-app (http://localhost:8080, Docker).
+Дата: 24.11.2026. Приложение: stud-portrait-app (http://localhost:3000, Docker).
 Итог: 46 e2e-тестов, все зелёные; 7 дефектов найдено, 1 исправлен.
 
 ## 1. Planner (планировщик)
@@ -63,7 +63,7 @@
 
 | # | Дефект | Где | Критичность | Кем найден | Статус |
 |---|---|---|---|---|---|
-| 1 | Логин через браузер не работал: CSRF 403 → ложное «Неверный логин или пароль» | `backend/src/studportrait/settings.py` | Блокер | Авторизованные сценарии | Исправлен (добавлен `http://localhost:8080` в `CSRF_TRUSTED_ORIGINS`/`CORS_ALLOWED_ORIGINS`) |
+| 1 | Логин через браузер не работал: CSRF 403 → ложное «Неверный логин или пароль» | `backend/src/studportrait/settings.py` | Блокер | Авторизованные сценарии | Исправлен (добавлен `http://localhost:3000` в `CSRF_TRUSTED_ORIGINS`/`CORS_ALLOWED_ORIGINS`) |
 | 2 | Кнопка «Скачать резюме DOCX» сломана (`WindowChain is not defined`) | `frontend/src/api.js:717` | Высокая | Planner | Открыт |
 | 3 | Мёртвые ссылки сайдбара студента | роутинг `/user/:userId` | Средняя | Planner | Открыт |
 | 4 | Сохранение навыков — заглушка, данные не уходят на сервер | `UserView.jsx` | Средняя | Planner | Открыт |

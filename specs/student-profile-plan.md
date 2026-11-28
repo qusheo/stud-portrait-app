@@ -1,6 +1,6 @@
 # Test Plan: Профиль студента (Student Profile)
 
-**Application:** «студенческий портрет», http://localhost:8080
+**Application:** «студенческий портрет», http://localhost:3000
 **Seed:** `seed.spec.ts`
 **Account:** студент `student_3` (participantId = 3), вход через форму `/login`, после входа редирект на `/user/3`.
 
