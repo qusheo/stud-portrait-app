@@ -11,12 +11,12 @@ from portrait.models import (
     Specialties,
 )
 
-from ..base import BaseTestCase
+from ..base import BaseTestCase, authorized_client
 
 
 class CoursesEndpointTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
         self.institution = Institutions.objects.create(inst_name="ТюмГУ")
         self.participant = Participants.objects.create(part_rsv_id="CRS001")
         Results.objects.create(
@@ -57,7 +57,7 @@ class CoursesEndpointTests(BaseTestCase):
 
 class InstitutionDirectionsTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
         self.institution = Institutions.objects.create(inst_name="ТюмГУ")
         self.specialty = Specialties.objects.create(spec_name="Информатика")
 
@@ -98,7 +98,7 @@ class InstitutionDirectionsTests(BaseTestCase):
 
 class FilterOptionsWithCountsTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
         self.institution = Institutions.objects.create(inst_name="ТюмГУ")
         self.specialty = Specialties.objects.create(spec_name="Информатика")
         self.participant = Participants.objects.create(part_rsv_id="FOC001")
@@ -160,7 +160,7 @@ class FilterOptionsWithCountsTests(BaseTestCase):
 
 class CentersByRegionTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
         self.center_name, self.region = next(
             (name, region)
             for name, region in CENTERS_REGIONS.items()
@@ -201,7 +201,7 @@ class CentersByRegionTests(BaseTestCase):
 
 class MotivatorStatisticsTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
         for index, score in enumerate((300, 700)):
             participant = Participants.objects.create(part_rsv_id=f"MST{index:03d}")
             Results.objects.create(

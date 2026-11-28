@@ -13,7 +13,7 @@ from portrait.models import (
     Studentmapping,
 )
 
-from ..base import BaseTestCase
+from ..base import BaseTestCase, authorized_client
 
 
 def make_result(participant, year, course, institution=None, specialty=None, **scores):
@@ -29,7 +29,7 @@ def make_result(participant, year, course, institution=None, specialty=None, **s
 
 class ReferenceEndpointsTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
 
     def test_get_institutions(self):
         Institutions.objects.create(inst_name="ТюмГУ")
@@ -69,7 +69,7 @@ class ReferenceEndpointsTests(BaseTestCase):
 
 class StudentVamTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
         self.participant = Participants.objects.create(part_rsv_id="VAM001")
 
     def test_student_id_required(self):
@@ -109,7 +109,7 @@ class StudentVamTests(BaseTestCase):
 
 class CohortLgmTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
         self.institution = Institutions.objects.create(inst_name="ТюмГУ")
         self.participants = []
         for index in range(2):
@@ -170,7 +170,7 @@ class CohortLgmTests(BaseTestCase):
 
 class DisciplineImpactEndpointsTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
 
     def seed_impact_data(self, students=5, discipline="Управление проектами"):
         participants = []
@@ -255,7 +255,7 @@ class DisciplineImpactEndpointsTests(BaseTestCase):
 
 class StudentDisciplineImpactTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
         self.participant = Participants.objects.create(part_rsv_id="SDI001")
 
     def test_student_id_required(self):
@@ -293,7 +293,7 @@ class StudentDisciplineImpactTests(BaseTestCase):
 
 class CompetencyLevelFlowTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
 
     def seed_flow_data(self):
         for index in range(6):
@@ -348,7 +348,7 @@ class CompetencyLevelFlowTests(BaseTestCase):
 
 class VamTrendDataTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
         self.institution = Institutions.objects.create(inst_name="ТюмГУ")
 
     def test_no_data(self):
@@ -385,7 +385,7 @@ class VamTrendDataTests(BaseTestCase):
 
 class StudentComparisonStatsTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
         self.institution = Institutions.objects.create(inst_name="ТюмГУ")
         self.participant = Participants.objects.create(part_rsv_id="CMP001")
 
@@ -428,7 +428,7 @@ class StudentComparisonStatsTests(BaseTestCase):
 
 class EducationProfilesComparisonTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
 
     def test_without_data_returns_empty(self):
         response = self.client.get(reverse("education_profiles_comparison"))
@@ -438,7 +438,7 @@ class EducationProfilesComparisonTests(BaseTestCase):
 
 class BoxplotDataTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
 
     def test_competency_required(self):
         response = self.client.post(
@@ -510,7 +510,7 @@ class BoxplotDataTests(BaseTestCase):
 
 class DuplicateAccountsTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
 
     def test_possible_duplicates_grouped_by_name_and_gender(self):
         Studentmapping.objects.create(

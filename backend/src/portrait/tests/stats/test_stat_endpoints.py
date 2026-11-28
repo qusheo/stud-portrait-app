@@ -13,7 +13,7 @@ from portrait.models import (
     Specialties,
 )
 
-from ..base import BaseTestCase
+from ..base import BaseTestCase, authorized_client
 
 
 class GradeToNumberTests(unittest.TestCase):
@@ -37,7 +37,7 @@ class GradeToNumberTests(unittest.TestCase):
 
 class FilterOptionsTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
         self.institution = Institutions.objects.create(inst_name="ТюмГУ")
         self.specialty = Specialties.objects.create(spec_name="Информатика")
         participant = Participants.objects.create(part_rsv_id="FO001")
@@ -86,7 +86,7 @@ class FilterOptionsTests(BaseTestCase):
 
 class CompetencyAverageByYearsTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
         participant = Participants.objects.create(part_rsv_id="CAY001")
         Results.objects.create(
             res_participant=participant, res_year="2023/2024", res_course=1,
@@ -111,7 +111,7 @@ class CompetencyAverageByYearsTests(BaseTestCase):
 
 class MotivationCountsTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
         for index, score in enumerate((300, 700)):
             participant = Participants.objects.create(part_rsv_id=f"MC{index:03d}")
             Results.objects.create(
@@ -134,7 +134,7 @@ class MotivationCountsTests(BaseTestCase):
 
 class ScoresResultTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
 
     def test_no_performance_data(self):
         response = self.client.get(reverse("scores_result"))
@@ -164,7 +164,7 @@ class ScoresResultTests(BaseTestCase):
 
 class GradesCompetencyCorrelationTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
 
     def seed_pairs(self, n=4):
         for index in range(n):
@@ -214,7 +214,7 @@ class GradesCompetencyCorrelationTests(BaseTestCase):
 
 class CompetencyTrendTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
 
     def test_trend_by_course(self):
         for course, score in ((1, 400), (2, 500)):
@@ -242,7 +242,7 @@ class CompetencyTrendTests(BaseTestCase):
 
 class TopCorrelationsTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
 
     def test_no_students(self):
         response = self.client.get(reverse("top_correlations"))
@@ -286,7 +286,7 @@ class TopCorrelationsTests(BaseTestCase):
 
 class CompetencySegmentationTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
 
     def test_competency_required(self):
         response = self.client.get(reverse("competency_segmentation"))

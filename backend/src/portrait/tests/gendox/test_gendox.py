@@ -9,7 +9,7 @@ from portrait.models import (
     Studentmapping,
 )
 
-from ..base import BaseTestCase
+from ..base import BaseTestCase, authorized_client
 
 
 DOCX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
@@ -17,7 +17,7 @@ DOCX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessin
 
 class StudentResumeDataTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
         self.participant = Participants.objects.create(part_rsv_id='RES001')
 
     def test_student_id_required(self):
@@ -93,7 +93,7 @@ class StudentResumeDataTests(BaseTestCase):
 
 class GenerateDocxResumeTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
         self.participant = Participants.objects.create(part_rsv_id='DOC001')
 
     def test_student_id_required(self):
@@ -123,7 +123,7 @@ class GenerateDocxResumeTests(BaseTestCase):
 
 class GeographyReportTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
 
     def test_returns_docx(self):
         response = self.client.get(reverse('gendox_geography_report'))

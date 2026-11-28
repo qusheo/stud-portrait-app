@@ -15,7 +15,7 @@ from portrait.models import (
     User as PortraitUser,
 )
 
-from ..base import BaseTestCase
+from ..base import BaseTestCase, authorized_client
 
 
 def create_account(account_type="admin", participant=None, username="tester"):
@@ -32,7 +32,7 @@ def create_account(account_type="admin", participant=None, username="tester"):
 
 class StudentsListTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
         ParticipantsWithNames.objects.create(
             part_id=1001,
             part_rsv_id='VIEW001',
@@ -180,6 +180,7 @@ class StudentResultsTests(BaseTestCase):
         self.assertEqual(response.status_code, 403)
 
     def test_results_wrong_method(self):
+        self.client.force_login(self.admin)
         response = self.client.post(reverse('student_results'))
 
         self.assertEqual(response.status_code, 405)
@@ -188,7 +189,7 @@ class StudentResultsTests(BaseTestCase):
 
 class StudentPortraitTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
         self.participant = Participants.objects.create(
             part_rsv_id='PORTRAIT001', part_course_num=3
         )
@@ -249,7 +250,7 @@ class StudentPortraitTests(BaseTestCase):
 
 class StudentByIdTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
         self.participant = Participants.objects.create(
             part_rsv_id='SB001', part_course_num=3
         )
@@ -341,7 +342,7 @@ class StudentByIdTests(BaseTestCase):
 
 class AnalyzeTransfersTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
         self.inst_a = Institutions.objects.create(inst_name='ВУЗ А')
         self.inst_b = Institutions.objects.create(inst_name='ВУЗ Б')
 

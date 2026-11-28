@@ -5,12 +5,12 @@ from django.urls import reverse
 
 from portrait.models import Participants
 
-from ..base import BaseTestCase
+from ..base import BaseTestCase, authorized_client
 
 
 class AuditSchemaTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
 
     def test_schema_returns_tables(self):
         response = self.client.get(reverse('audit_schema'))
@@ -40,7 +40,7 @@ class AuditSchemaTests(BaseTestCase):
 
 class TableSampleDataTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
 
     def test_table_name_required(self):
         response = self.client.get(reverse('audit_table_data'))
@@ -69,7 +69,7 @@ class TableSampleDataTests(BaseTestCase):
 
 class ExecuteRawSqlTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
 
     def post_query(self, query):
         return self.client.post(
@@ -111,7 +111,7 @@ class ExecuteRawSqlTests(BaseTestCase):
 
 class DatabaseStatsTests(BaseTestCase):
     def test_stats(self):
-        response = Client().get(reverse('audit_stats'))
+        response = authorized_client().get(reverse('audit_stats'))
         payload = response.json()
         self.assertTrue(payload['ok'])
         info = payload['info']

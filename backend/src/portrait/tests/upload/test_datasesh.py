@@ -11,7 +11,7 @@ from portrait.models import (
     Specialties,
 )
 
-from ..base import BaseTestCase
+from ..base import BaseTestCase, authorized_client
 
 
 def post_json(client, url_name, body, **kwargs):
@@ -24,7 +24,7 @@ def post_json(client, url_name, body, **kwargs):
 
 class DataSessionTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
 
     def create_session(self):
         response = post_json(self.client, "datasesh_new", {})
@@ -113,7 +113,7 @@ class DataSessionTests(BaseTestCase):
 
 class ExtractDataTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
         self.institution = Institutions.objects.create(inst_name="ТюмГУ")
         self.center = Competencecenters.objects.create(center_name="Центр 1")
         self.specialty = Specialties.objects.create(spec_name="Информатика")
@@ -198,7 +198,7 @@ class ExtractDataTests(BaseTestCase):
 
 class ExportAndGroupTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
         self.results = []
         for index, year in enumerate(("2023/2024", "2024/2025")):
             participant = Participants.objects.create(part_rsv_id=f"EXP{index:03d}")
@@ -254,7 +254,7 @@ class ExportAndGroupTests(BaseTestCase):
 
 class SessionStatsTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
 
     def test_stats_with_filters(self):
         session = post_json(self.client, "datasesh_new", {}).json()["session"]
