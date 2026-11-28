@@ -71,6 +71,7 @@ class StudentInterestsTests(BaseTestCase):
         self.assertEqual(response.status_code, 401)
 
     def test_get_invalid_student_id(self):
+        self.login()
         response = self.client.get(reverse('get_student_interests'))
         self.assertEqual(response.status_code, 400)
 
@@ -145,4 +146,4 @@ class StudentInterestsTests(BaseTestCase):
 
     def test_update_unauthenticated(self):
         response = self.update({'science': True})
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 401)

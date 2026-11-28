@@ -6,7 +6,7 @@ from django.urls import reverse
 
 from portrait.models import CurriculumParseLog, DisciplineCompetencyMapping
 
-from ..base import BaseTestCase
+from ..base import BaseTestCase, authorized_client
 
 
 class SyncThread:
@@ -20,7 +20,7 @@ class SyncThread:
 
 class ParseCurriculumViewTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
 
     def test_starts_parser_and_returns_log_id(self):
         with (
@@ -85,7 +85,7 @@ class ParseCurriculumViewTests(BaseTestCase):
 
 class ParseLogAndMappingsTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
 
     def test_get_parse_log_returns_recent_entries(self):
         CurriculumParseLog.objects.create(

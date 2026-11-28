@@ -8,12 +8,12 @@ from portrait.models import (
     TeacherEducation,
 )
 
-from ..base import BaseTestCase
+from ..base import BaseTestCase, authorized_client
 
 
 class TeachersTableTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
 
     def test_empty_table(self):
         response = self.client.get(reverse('teachers_table'))
@@ -43,7 +43,7 @@ class TeachersTableTests(BaseTestCase):
 
 class TeacherByIdTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
         institution = Institutions.objects.create(inst_name='Тестовый университет')
         self.teacher = Teacher.objects.create(
             source_row=1,

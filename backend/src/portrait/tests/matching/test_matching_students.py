@@ -10,7 +10,7 @@ from portrait.endpoints.matchingService.matching_utils import (
 )
 from portrait.models import Participants, Results
 
-from ..base import BaseTestCase
+from ..base import BaseTestCase, authorized_client
 
 
 class GetNormalizedTests(unittest.TestCase):
@@ -118,7 +118,7 @@ class FindMatchingStudentsTests(BaseTestCase):
 
 class MatchingStudentsEndpointTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
         self.source = Participants.objects.create(part_rsv_id="MATCH004")
         Results.objects.create(
             res_participant=self.source, res_year="2024/2025", res_course=2,

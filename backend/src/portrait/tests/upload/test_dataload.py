@@ -14,7 +14,7 @@ from portrait.models import (
     Studentmapping,
 )
 
-from ..base import BaseTestCase
+from ..base import BaseTestCase, authorized_client
 
 
 def make_xlsx(sheets):
@@ -42,7 +42,7 @@ def post_import(client, excel_file, config):
 
 class ImportExcelTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
 
     def test_no_file(self):
         response = self.client.post(
@@ -144,7 +144,7 @@ class ImportExcelTests(BaseTestCase):
 
 class ExpectedFieldsTests(BaseTestCase):
     def test_expected_fields_structure(self):
-        response = Client().get(reverse("dataload_expected_fields"))
+        response = authorized_client().get(reverse("dataload_expected_fields"))
         payload = response.json()
         self.assertTrue(payload["ok"])
         self.assertIn("Связь ФИО и ID", payload)
@@ -156,7 +156,7 @@ class ExpectedFieldsTests(BaseTestCase):
 
 class TemplateManagementTests(BaseTestCase):
     def setUp(self):
-        self.client = Client()
+        self.client = authorized_client()
 
     def test_get_templates_empty(self):
         response = self.client.get(reverse("dataload_templates"))

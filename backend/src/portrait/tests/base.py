@@ -1,5 +1,8 @@
+import uuid
+
+from django.contrib.auth import get_user_model
 from django.db import connection
-from django.test import TestCase
+from django.test import Client, TestCase
 
 from ..models import (
     Academicperformances,
@@ -20,6 +23,7 @@ from ..models import (
     Studentmapping,
     StudentsAmount,
     Studyforms,
+    User as PortraitUser,
 )
 
 
@@ -57,3 +61,21 @@ class BaseTestCase(TestCase):
     def setUpClass(cls):
         super().setUpClass()
         create_test_tables()
+
+
+def create_account(account_type="admin", participant=None):
+    django_user = get_user_model().objects.create_user(
+        username=f"test_{uuid.uuid4().hex[:8]}", password="password"
+    )
+    PortraitUser.objects.create(
+        django_user=django_user,
+        account_type=account_type,
+        participant=participant,
+    )
+    return django_user
+
+
+def authorized_client(account_type="admin", participant=None) -> Client:
+    client = Client()
+    client.force_login(create_account(account_type, participant))
+    return client
