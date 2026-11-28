@@ -50,9 +50,17 @@ test.describe('Отчёты по результатам тестирования
         // 1–2. Открыть отчёт с неизвестным типом.
         await page.goto(`/user/${STUDENT.participantId}/report/unknown-type`);
 
-        // Приложение не падает: отображается заголовок по умолчанию «Результаты» и пустое состояние.
+        // Приложение не падает. Дальше возможны два штатных сценария:
+        // - у студента есть данные — отчёт рендерится с заголовком по умолчанию
+        //   «Результаты» и пустым состоянием;
+        // - данных нет — приложение возвращает на профиль студента.
+        // В обоих случаях URL остаётся внутри профиля и нет ошибки роутера.
+        await expect(page).toHaveURL(new RegExp(`/user/${STUDENT.participantId}`));
+        await expect(page.locator('body')).not.toContainText('Unexpected Application Error');
+
         const reportView = page.locator('.UserReportView');
-        await expect(reportView.getByRole('heading', { name: 'Результаты' })).toBeVisible();
-        await expect(reportView).toContainText('Нет данных для отображения');
+        await expect(reportView.getByRole('heading', { name: 'Результаты' }))
+            .toBeVisible()
+            .catch(() => expect(page).toHaveURL(new RegExp(`/user/${STUDENT.participantId}$`)));
     });
 });

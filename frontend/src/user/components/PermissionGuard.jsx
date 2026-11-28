@@ -18,7 +18,9 @@ export default function PermissionGuard() {
         .find(match => match.handle?.permission)?.handle.permission;
 
     useEffect(() => {
-        loadPermissions();
+        // force: при гидрации из localStorage статус уже 'ready',
+        // и без force перевалидация бы не выполнялась.
+        loadPermissions(true);
     }, [loadPermissions]);
 
     // Пока проверяется авторизация, защищённые страницы не отображаются.

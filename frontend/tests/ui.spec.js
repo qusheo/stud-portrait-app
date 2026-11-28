@@ -63,12 +63,13 @@ test.describe('public UI', () => {
         await expect(usernameInput).toBeFocused();
     });
 
-    test('unknown route shows client-side 404 instead of a protected page', async ({ page }) => {
+    test('unknown route redirects away without showing a protected page', async ({ page }) => {
         await page.goto('/no-such-page-exists');
 
-        // В роутере нет catch-all маршрута, поэтому react-router
-        // показывает стандартную страницу ошибки с кодом 404.
-        await expect(page.locator('body')).toContainText(/404|not found/i);
+        // В роутере catch-all перенаправляет на '/', а guard анонима
+        // отправляет на /login: защищённый контент не показывается.
+        await expect(page).toHaveURL(/\/login/);
+        await expect(page.locator('.login-card')).toBeVisible();
     });
 
     test('unauthenticated deep link into protected area redirects to login', async ({ page }) => {

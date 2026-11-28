@@ -6,7 +6,15 @@ export default defineConfig({
     plugins: [react()],
     server: {
         port: 3000,
-        strictPort: true
+        strictPort: true,
+        // API проксируется на локальный бэкенд: в dev-режиме запросы
+        // same-origin (как в проде через nginx), без CORS и с работающими cookie.
+        proxy: {
+            '/portrait': {
+                target: 'http://127.0.0.1:8000',
+                changeOrigin: true
+            }
+        }
     },
     css: {
         preprocessorOptions: {

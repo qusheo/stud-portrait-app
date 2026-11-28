@@ -1,5 +1,10 @@
 const HOST = import.meta.env.VITE_API_URL;
 
+// Единая обёртка над fetch для API: по умолчанию отправляет cookie сессии.
+// Без этого в dev-режиме (absolute VITE_API_URL) запросы cross-origin
+// уходили без sessionid и middleware отвечал 401 «Требуется авторизация».
+const apiFetch = (url, options = {}) => fetch(url, { credentials: 'include', ...options });
+
 /**
  * @typedef {'medium' | 'high'} RequirementLevel
  * @typedef {'competencies' | 'motivators' | 'values'} RequirementCategory
@@ -26,9 +31,9 @@ class Api {
 
     // Получение CSRF-токена для безопасных POST-запросов
 async getCsrfToken() {
-    const response = await fetch(`${HOST}/portrait/auth/csrf/`, {
+    const response = await apiFetch(`${HOST}/portrait/auth/csrf/`, {
         method: 'GET',
-        credentials: 'include'
+
     });
 
     if (!response.ok) {
@@ -43,9 +48,9 @@ async getCsrfToken() {
         // Сначала получаем CSRF-токен
         const csrfData = await this.getCsrfToken();
 
-        const response = await fetch(`${HOST}/portrait/auth/login/`, {
+        const response = await apiFetch(`${HOST}/portrait/auth/login/`, {
             method: 'POST',
-            credentials: 'include',
+
             headers: {
                 'Content-Type': 'application/json',
                 'X-CSRFToken': csrfData.csrfToken
@@ -58,9 +63,9 @@ async getCsrfToken() {
 
     // Получение информации о текущем пользователе
     getCurrentUser() {
-        return fetch(`${HOST}/portrait/auth/me/`, {
+        return apiFetch(`${HOST}/portrait/auth/me/`, {
             method: 'GET',
-            credentials: 'include'
+
         });
     }
 
@@ -68,9 +73,9 @@ async getCsrfToken() {
     postLogout() {
         const csrfToken = this.getCookie('csrftoken');
 
-        return fetch(`${HOST}/portrait/auth/logout/`, {
+        return apiFetch(`${HOST}/portrait/auth/logout/`, {
             method: 'POST',
-            credentials: 'include',
+
             headers: {
                 'X-CSRFToken': csrfToken
             }
@@ -87,14 +92,14 @@ async getCsrfToken() {
     }
 
     getUserPermissions() {
-        return fetch(`${HOST}/portrait/user/permissions/`, { credentials: 'include' });
+        return apiFetch(`${HOST}/portrait/user/permissions/`);
     }
 
     getAuditSchema(tableName = null) {
         const params = new URLSearchParams();
         if (tableName) params.append('table_name', tableName);
         const url = `${HOST}/portrait/audit/schema/${params.toString() ? `?${params.toString()}` : ''}`;
-        const promise = fetch(url);
+        const promise = apiFetch(url);
         return promise;
     }
 
@@ -103,18 +108,18 @@ async getCsrfToken() {
         params.append('table_name', tableName);
         params.append('limit', limit);
         const url = `${HOST}/portrait/audit/table-data/?${params.toString()}`;
-        const promise = fetch(url);
+        const promise = apiFetch(url);
         return promise;
     }
 
     getAuditStats() {
         const url = `${HOST}/portrait/audit/stats/`;
-        const promise = fetch(url);
+        const promise = apiFetch(url);
         return promise;
     }
 
     postAuditExecuteSQL(query) {
-        const promise = fetch(`${HOST}/portrait/audit/execute-sql/`, {
+        const promise = apiFetch(`${HOST}/portrait/audit/execute-sql/`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -130,7 +135,7 @@ async getCsrfToken() {
         const formData = new FormData();
         formData.append('file', file);
         formData.append('config_json', JSON.stringify(configJson));
-        const promise = fetch(`${HOST}/portrait/dataload/import-excel/`, {
+        const promise = apiFetch(`${HOST}/portrait/dataload/import-excel/`, {
             method: 'POST',
             body: formData
         });
@@ -155,7 +160,7 @@ async getCsrfToken() {
         const formData = new FormData();
         formData.append('file', file);
         formData.append('type', type);
-        const promise = fetch(`${HOST}/portrait/upload/import/`, {
+        const promise = apiFetch(`${HOST}/portrait/upload/import/`, {
             method: 'POST',
             body: formData
         });
@@ -164,17 +169,17 @@ async getCsrfToken() {
 
     // Шаблоны загрузки
     getDataloadExpectedFields() {
-        const promise = fetch(`${HOST}/portrait/dataload/expected-fields/`);
+        const promise = apiFetch(`${HOST}/portrait/dataload/expected-fields/`);
         return promise;
     }
 
     getDataloadTemplates() {
-        const promise = fetch(`${HOST}/portrait/dataload/templates/`);
+        const promise = apiFetch(`${HOST}/portrait/dataload/templates/`);
         return promise;
     }
 
     postDataloadTemplateSave(name, config, description = '') {
-        const promise = fetch(`${HOST}/portrait/dataload/template-save/`, {
+        const promise = apiFetch(`${HOST}/portrait/dataload/template-save/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name, config, description })
@@ -183,27 +188,27 @@ async getCsrfToken() {
     }
 
     deleteDataloadTemplateDelete(templateId) {
-        const promise = fetch(`${HOST}/portrait/dataload/template-delete/${templateId}/`, {
+        const promise = apiFetch(`${HOST}/portrait/dataload/template-delete/${templateId}/`, {
             method: 'DELETE'
         });
         return promise;
     }
 
     postParseCurriculum() {
-        return fetch(`${HOST}/portrait/parse-curriculum/`, { method: 'POST' });
+        return apiFetch(`${HOST}/portrait/parse-curriculum/`, { method: 'POST' });
     }
 
     getParseCurriculumLog() {
-        return fetch(`${HOST}/portrait/parse-curriculum/log/`);
+        return apiFetch(`${HOST}/portrait/parse-curriculum/log/`);
     }
 
     getParseCurriculumMappings() {
-        return fetch(`${HOST}/portrait/parse-curriculum/mappings/`);
+        return apiFetch(`${HOST}/portrait/parse-curriculum/mappings/`);
     }
 
     // *** DATASESH *** */
     postPortraitDataseshNew() {
-        const promise = fetch(`${HOST}/portrait/datasesh/new/`, {
+        const promise = apiFetch(`${HOST}/portrait/datasesh/new/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' }
         });
@@ -211,7 +216,7 @@ async getCsrfToken() {
     }
 
     postPortraitDataseshExtractData(filters, start, end) {
-        const promise = fetch(`${HOST}/portrait/datasesh/extract-data/`, {
+        const promise = apiFetch(`${HOST}/portrait/datasesh/extract-data/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ filters, start, end })
@@ -220,7 +225,7 @@ async getCsrfToken() {
     }
 
     postPortraitDataseshUpdateFilters(sessionId, filters) {
-        const promise = fetch(`${HOST}/portrait/datasesh/update-filters/`, {
+        const promise = apiFetch(`${HOST}/portrait/datasesh/update-filters/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -232,7 +237,7 @@ async getCsrfToken() {
     }
 
     postPortraitDataseshUpdateColumns(sessionId, columns) {
-        const promise = fetch(`${HOST}/portrait/datasesh/update-columns/`, {
+        const promise = apiFetch(`${HOST}/portrait/datasesh/update-columns/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -244,7 +249,7 @@ async getCsrfToken() {
     }
 
     postPortraitDataseshUpdateWindow(sessionId, start, end) {
-        const promise = fetch(`${HOST}/portrait/datasesh/update-window/`, {
+        const promise = apiFetch(`${HOST}/portrait/datasesh/update-window/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -257,7 +262,7 @@ async getCsrfToken() {
     }
 
     postPortraitDataseshExportSelected(selectedIds) {
-        const promise = fetch(`${HOST}/portrait/datasesh/export-selected/`, {
+        const promise = apiFetch(`${HOST}/portrait/datasesh/export-selected/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ selected_ids: selectedIds })
@@ -266,7 +271,7 @@ async getCsrfToken() {
     }
 
     postPortraitDataseshGroupSelected(selectedIds, grouppingColumn, filters) {
-        const promise = fetch(`${HOST}/portrait/datasesh/group-selected/`, {
+        const promise = apiFetch(`${HOST}/portrait/datasesh/group-selected/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -279,7 +284,7 @@ async getCsrfToken() {
     }
 
     postPortraitDataseshCountStats(sessionId) {
-        const promise = fetch(`${HOST}/portrait/datasesh/count-stats/`, {
+        const promise = apiFetch(`${HOST}/portrait/datasesh/count-stats/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ session_id: sessionId })
@@ -290,23 +295,23 @@ async getCsrfToken() {
     /* *** statsresult *** */
 
     getPortraitCourses() {
-        const promise = fetch(`${HOST}/portrait/courses/`);
+        const promise = apiFetch(`${HOST}/portrait/courses/`);
         return promise;
     }
 
     getPortraitStudentResults(studentId) {
         const params = new URLSearchParams({ stud_id: studentId });
 
-        return fetch(`${HOST}/portrait/student-results/?${params}`, {
+        return apiFetch(`${HOST}/portrait/student-results/?${params}`, {
         method: 'GET',
-        credentials: 'include'
+
     });
     }
 
     getPortraitGetInstitutionDirections(selectedInstitutions) {
         const params = new URLSearchParams();
         selectedInstitutions?.forEach(id => params.append('institution_ids[]', id));
-        const promise = fetch(`${HOST}/portrait/get-institution-directions/?${params}`);
+        const promise = apiFetch(`${HOST}/portrait/get-institution-directions/?${params}`);
         return promise;
     }
 
@@ -324,12 +329,12 @@ async getCsrfToken() {
         selectedCourses?.forEach(course => params.append('courses[]', course));
         selectedTestAttempts?.forEach(attempts => params.append('test_attempts[]', attempts));
         selectedCompetencies?.forEach(comp => params.append('competencies[]', comp));
-        const promise = fetch(`${HOST}/portrait/get-filter-options-with-counts/?${params}`);
+        const promise = apiFetch(`${HOST}/portrait/get-filter-options-with-counts/?${params}`);
         return promise;
     }
 
     getPortraitCentersByRegion(year) {
-        const promise = fetch(`${HOST}/portrait/centers-by-region/?year=${encodeURIComponent(year)}`);
+        const promise = apiFetch(`${HOST}/portrait/centers-by-region/?year=${encodeURIComponent(year)}`);
         return promise;
     }
 
@@ -343,7 +348,7 @@ async getCsrfToken() {
         const queryString = params.toString();
         const url = `${HOST}/portrait/motivator-statistics/${queryString ? `?${queryString}` : ''}`;
 
-        const promise = fetch(url);
+        const promise = apiFetch(url);
         return promise;
     }
 
@@ -354,13 +359,13 @@ async getCsrfToken() {
     /** GET /portrait/analyze-student-vam/ - VAM для конкретного студента */
     getAnalyzeStudentVam(studentId, competency = 'res_comp_leadership') {
         const params = new URLSearchParams({ student_id: studentId, competency });
-        const promise = fetch(`${HOST}/portrait/analyze-student-vam/?${params}`);
+        const promise = apiFetch(`${HOST}/portrait/analyze-student-vam/?${params}`);
         return promise;
     }
 
     /** POST /portrait/analyze-cohort-lgm/ - LGM для когорты */
     postAnalyzeCohortLgm(competency, institutionIds = [], directionIds = [], groupBy = 'institution') {
-        const promise = fetch(`${HOST}/portrait/analyze-cohort-lgm/`, {
+        const promise = apiFetch(`${HOST}/portrait/analyze-cohort-lgm/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -375,7 +380,7 @@ async getCsrfToken() {
 
     /** POST /portrait/get-lgm-growers/ - Списки быстро- и медленнорастущих студентов для группы */
     postGetLgmGrowers(competency, groupBy, groupId, institutionIds = [], directionIds = []) {
-        const promise = fetch(`${HOST}/portrait/get-lgm-growers/`, {
+        const promise = apiFetch(`${HOST}/portrait/get-lgm-growers/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -391,7 +396,7 @@ async getCsrfToken() {
 
     /** GET /portrait/analyze-all-disciplines-impact/ - Комплексный анализ всех дисциплин */
     getAnalyzeAllDisciplinesImpact() {
-        const promise = fetch(`${HOST}/portrait/analyze-all-disciplines-impact/`);
+        const promise = apiFetch(`${HOST}/portrait/analyze-all-disciplines-impact/`);
         return promise;
     }
 
@@ -403,7 +408,7 @@ async getCsrfToken() {
         directionIds = [],
         minStudents = 5
     ) {
-        const promise = fetch(`${HOST}/portrait/analyze-discipline-impact-advanced/`, {
+        const promise = apiFetch(`${HOST}/portrait/analyze-discipline-impact-advanced/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -419,7 +424,7 @@ async getCsrfToken() {
 
     /** POST /portrait/get-discipline-heatmap-data/ - Тепловая карта */
     postGetDisciplineHeatmapData(institutionIds = [], directionIds = []) {
-        const promise = fetch(`${HOST}/portrait/get-discipline-heatmap-data/`, {
+        const promise = apiFetch(`${HOST}/portrait/get-discipline-heatmap-data/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -432,19 +437,19 @@ async getCsrfToken() {
 
     /** GET /portrait/get-disciplines/ - список всех дисциплин */
     getPortraitGetDisciplines() {
-        const promise = fetch(`${HOST}/portrait/get-disciplines/`);
+        const promise = apiFetch(`${HOST}/portrait/get-disciplines/`);
         return promise;
     }
 
     /** GET /portrait/analyze-student-discipline-impact/ - влияние дисциплин на студента */
     getStudentDisciplineImpact(studentId) {
         const params = new URLSearchParams({ student_id: studentId });
-        const promise = fetch(`${HOST}/portrait/analyze-student-discipline-impact/?${params}`);
+        const promise = apiFetch(`${HOST}/portrait/analyze-student-discipline-impact/?${params}`);
         return promise;
     }
 
     postGetCompetencyLevelFlow(competency, institutionIds, directionIds) {
-        const promise = fetch(`${HOST}/portrait/get-competency-level-flow/`, {
+        const promise = apiFetch(`${HOST}/portrait/get-competency-level-flow/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -457,7 +462,7 @@ async getCsrfToken() {
     }
 
     postGetCompetencyLevelFlowYearly(competency, institutionIds, directionIds) {
-        const promise = fetch(`${HOST}/portrait/get-competency-level-flow-yearly/`, {
+        const promise = apiFetch(`${HOST}/portrait/get-competency-level-flow-yearly/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -470,7 +475,7 @@ async getCsrfToken() {
     }
 
     postGetVamTrendData(body) {
-        const promise = fetch(`${HOST}/portrait/get-vam-trend-data/`, {
+        const promise = apiFetch(`${HOST}/portrait/get-vam-trend-data/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body)
@@ -479,7 +484,7 @@ async getCsrfToken() {
     }
 
     postAiAnalyticsSummary(contextType, filters) {
-        const promise = fetch(`${HOST}/portrait/ai-analytics-summary/`, {
+        const promise = apiFetch(`${HOST}/portrait/ai-analytics-summary/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -504,19 +509,19 @@ async getCsrfToken() {
         }
 
         const url = `${HOST}/portrait/education-profiles-comparison/${params.toString() ? `?${params.toString()}` : ''}`;
-        const promise = fetch(url);
+        const promise = apiFetch(url);
         return promise;
     }
 
     /** GET /portrait/analyze-transfers/ - сводный анализ переводов */
     getAnalyzeTransfers(queryString = '') {
-        const promise = fetch(`${HOST}/portrait/analyze-transfers/${queryString ? '?' + queryString : ''}`);
+        const promise = apiFetch(`${HOST}/portrait/analyze-transfers/${queryString ? '?' + queryString : ''}`);
         return promise;
     }
 
     /** POST /portrait/analyze-transfer-students/ - детальный список студентов с переводами */
     postAnalyzeTransferStudents(body) {
-        const promise = fetch(`${HOST}/portrait/analyze-transfer-students/`, {
+        const promise = apiFetch(`${HOST}/portrait/analyze-transfer-students/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body)
@@ -525,12 +530,12 @@ async getCsrfToken() {
     }
 
     getInstitutions() {
-        const promise = fetch(`${HOST}/portrait/get-institutions/`);
+        const promise = apiFetch(`${HOST}/portrait/get-institutions/`);
         return promise;
     }
 
     getAvailableYears() {
-        const promise = fetch(`${HOST}/portrait/get-available-years/`);
+        const promise = apiFetch(`${HOST}/portrait/get-available-years/`);
         return promise;
     }
 
@@ -540,32 +545,32 @@ async getCsrfToken() {
         if (year) params.append('year', year);
 
         const url = `${HOST}/portrait/student-comparison-stats/?${params.toString()}`;
-        const promise = fetch(url);
+        const promise = apiFetch(url);
         return promise;
     }
 
     getFilterOptions(institute) {
         const params = new URLSearchParams();
         if (institute) params.append('institute', institute);
-        const promise = fetch(`${HOST}/portrait/Filter-options/?${params}`);
+        const promise = apiFetch(`${HOST}/portrait/Filter-options/?${params}`);
         return promise;
     }
 
     getStudentInterestsOptions(){
         const params = new URLSearchParams();
-        return fetch(`${HOST}/portrait/student-interests-options/?${params}`);
+        return apiFetch(`${HOST}/portrait/student-interests-options/?${params}`);
     }
 
     getCompetencyAverageByYears(institute, specialty) {
         const params = new URLSearchParams();
         if (institute) params.append('institute', institute);
         if (specialty) params.append('specialty', specialty);
-        const promise = fetch(`${HOST}/portrait/competency-average-by-years/?${params}`);
+        const promise = apiFetch(`${HOST}/portrait/competency-average-by-years/?${params}`);
         return promise;
     }
 
     getTeachersTable() {
-        return fetch(`${HOST}/portrait/teachers/get_teachers_table/`);
+        return apiFetch(`${HOST}/portrait/teachers/get_teachers_table/`);
     }
 
     /** @description Scientific activity filtered by institution, publication year or teacher. */
@@ -575,22 +580,22 @@ async getCsrfToken() {
         if (institutionId) params.set('institution_id', String(institutionId));
         if (year) params.set('year', String(year));
         const path = teacherId ? 'teachers/scientific-activity' : 'science/statistics';
-        return fetch(`${HOST}/portrait/${path}/?${params}`, { credentials: 'include' });
+        return apiFetch(`${HOST}/portrait/${path}/?${params}`);
     }
 
     getTeacherById(teacherId) {
         const params = new URLSearchParams({ teacher_id: String(teacherId) });
-        return fetch(`${HOST}/portrait/teachers/byId/?${params}`);
+        return apiFetch(`${HOST}/portrait/teachers/byId/?${params}`);
     }
 
     getMatchingTeachersByStudent(studentId) {
         const params = new URLSearchParams({ student_id: studentId });
-        return fetch(`${HOST}/portrait/matching/get_matching_teachers_by_student/?${params}`);
+        return apiFetch(`${HOST}/portrait/matching/get_matching_teachers_by_student/?${params}`);
     }
 
     getMatchGroups(specialty, university, course) {
         const params = new URLSearchParams({ specialty, university, course });
-        return fetch(`${HOST}/portrait/matching/get_match_groups/?${params}`);
+        return apiFetch(`${HOST}/portrait/matching/get_match_groups/?${params}`);
     }
 
     /** @param {MatchingStudentsInput} input */
@@ -601,14 +606,14 @@ async getCsrfToken() {
         if (motivators !== undefined) params.set('motivators', String(motivators));
         if (competences !== undefined) params.set('competences', String(competences));
         if (values !== undefined) params.set('values', String(values));
-        return fetch(`${HOST}/portrait/matching/get_matching_students/?${params}`);
+        return apiFetch(`${HOST}/portrait/matching/get_matching_students/?${params}`);
     }
     getScoresResult(institute, specialty, year) {
         const params = new URLSearchParams();
         if (institute) params.append('institute', institute);
         if (specialty) params.append('specialty', specialty);
         if (year) params.append('year', year);
-        const promise = fetch(`${HOST}/portrait/scores-result/?${params}`);
+        const promise = apiFetch(`${HOST}/portrait/scores-result/?${params}`);
         return promise;
     }
 
@@ -617,7 +622,7 @@ async getCsrfToken() {
         if (institute) params.append('institute', institute);
         if (specialty) params.append('specialty', specialty);
         if (year) params.append('year', year);
-        const promise = fetch(`${HOST}/portrait/comp-boxplot/?${params}`);
+        const promise = apiFetch(`${HOST}/portrait/comp-boxplot/?${params}`);
         return promise;
     }
 
@@ -626,7 +631,7 @@ async getCsrfToken() {
         if (institute) params.append('institute', institute);
         if (specialty) params.append('specialty', specialty);
         if (year) params.append('year', year);
-        const promise = fetch(`${HOST}/portrait/dashboard-stats/?${params}`);
+        const promise = apiFetch(`${HOST}/portrait/dashboard-stats/?${params}`);
         return promise;
     }
 
@@ -635,12 +640,12 @@ async getCsrfToken() {
         if (institute) params.append('institute', institute);
         if (specialty) params.append('specialty', specialty);
         if (year) params.append('year', year);
-        const promise = fetch(`${HOST}/portrait/motivation-counts/?${params}`);
+        const promise = apiFetch(`${HOST}/portrait/motivation-counts/?${params}`);
         return promise;
     }
 
     postGetBoxplotData(competency, institutionIds = [], directionIds = [], groupBy = 'auto') {
-        const promise = fetch(`${HOST}/portrait/get-boxplot-data/`, {
+        const promise = apiFetch(`${HOST}/portrait/get-boxplot-data/`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -661,7 +666,7 @@ async getCsrfToken() {
         if (year) params.append('year', year);
         if (discipline) params.append('discipline', discipline);
         if (competency) params.append('competency', competency);
-        const promise = fetch(`${HOST}/portrait/grades-competency-correlation/?${params}`);
+        const promise = apiFetch(`${HOST}/portrait/grades-competency-correlation/?${params}`);
         return promise;
     }
 
@@ -669,7 +674,7 @@ async getCsrfToken() {
         const params = new URLSearchParams();
         if (institute) params.append('institute', institute);
         if (specialty) params.append('specialty', specialty);
-        const promise = fetch(`${HOST}/portrait/competency-trend-by-year/?${params}`);
+        const promise = apiFetch(`${HOST}/portrait/competency-trend-by-year/?${params}`);
         return promise;
     }
 
@@ -682,7 +687,7 @@ async getCsrfToken() {
         if (specialty) params.append('specialty', specialty);
         if (year) params.append('year', year);
 
-        const promise = fetch(`${HOST}/portrait/top-correlations/?${params}`);
+        const promise = apiFetch(`${HOST}/portrait/top-correlations/?${params}`);
         return promise;
     }
 
@@ -694,7 +699,7 @@ async getCsrfToken() {
         if (specialty) params.append('specialty', specialty);
         if (year) params.append('year', year);
 
-        const promise = fetch(`${HOST}/portrait/competency-segmentation/?${params}`);
+        const promise = apiFetch(`${HOST}/portrait/competency-segmentation/?${params}`);
         return promise;
     }
 
@@ -707,12 +712,12 @@ async getCsrfToken() {
     params.append('limit', limit);
 
     const url = `${HOST}/portrait/students/list/?${params.toString()}`;
-    return fetch(url);
+    return apiFetch(url);
     }
 
     /** @param {StudentRequirementsInput} [input={}] */
     getStudentByRequirements(input = {}) {
-        return fetch(`${HOST}/portrait/students/by-requirements/`, {
+        return apiFetch(`${HOST}/portrait/students/by-requirements/`, {
             method: 'POST',
             body: JSON.stringify(input)
         });
@@ -720,13 +725,13 @@ async getCsrfToken() {
 
     getStudentPortrait(studentId) {
         const url = `${HOST}/portrait/students/portrait/?student_id=${studentId}`;
-        const promise = fetch(url);
+        const promise = apiFetch(url);
         return promise;
     }
 
     getStudentById(studentId) {
         const params = new URLSearchParams({ student_id: String(studentId) });
-        return fetch(`${HOST}/portrait/students/byId/?${params}`);
+        return apiFetch(`${HOST}/portrait/students/byId/?${params}`);
     }
 
     /* *** GENDOX *** */
@@ -743,7 +748,7 @@ async getCsrfToken() {
 
     params.append('with_ai', 'true');
 
-    return fetch(`${HOST}/portrait/gendox/student-resume-data/?${params}`);
+    return apiFetch(`${HOST}/portrait/gendox/student-resume-data/?${params}`);
     }
 
     windowGenerateDocxResume(studentId) {
@@ -755,27 +760,25 @@ async getCsrfToken() {
     // Генерация отчёта по географии
     getGeographyReport(year) {
         const url = `${HOST}/portrait/gendox/geography-report/?year=${encodeURIComponent(year)}`;
-        const promise = fetch(url);
+        const promise = apiFetch(url);
         return promise;
     }
 
     /* *** DUPLICATE ACCOUNTS *** */
 
     getDuplicateAccounts() {
-        const promise = fetch(`${HOST}/portrait/duplicate-accounts/`);
+        const promise = apiFetch(`${HOST}/portrait/duplicate-accounts/`);
         return promise;
     }
 
     getPossibleDuplicateAccounts() {
-        const promise = fetch(`${HOST}/portrait/possible-duplicate-accounts/`);
+        const promise = apiFetch(`${HOST}/portrait/possible-duplicate-accounts/`);
         return promise;
     }
 	
 	getStudentInterests(studentId) {
 		const params = new URLSearchParams({ student_id: String(studentId) });
-		return fetch(`${HOST}/portrait/interests/get_student_interests/?${params}`, {
-			credentials: 'include',
-		});
+		return apiFetch(`${HOST}/portrait/interests/get_student_interests/?${params}`);
 	}
 
 	async updateStudentInterests(studentId, changes) {
@@ -787,9 +790,9 @@ async getCsrfToken() {
 
     const { csrfToken } = await this.getCsrfToken();
 
-    return fetch(`${HOST}/portrait/interests/update_student_interests/`, {
+    return apiFetch(`${HOST}/portrait/interests/update_student_interests/`, {
         method: 'PATCH',
-        credentials: 'include',
+
         headers: {
             'Content-Type': 'application/json',
             'X-CSRFToken': csrfToken,

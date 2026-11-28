@@ -7,9 +7,13 @@ class UserService {
         const data = await response.json().catch(() => null);
 
         if (!response.ok) {
-            throw new Error(
+            const error = new Error(
                 data?.message || 'Не удалось загрузить права доступа'
             );
+            // Статус нужен стору: 401/403 — реальный выход,
+            // остальное — недоступность бэкенда.
+            error.status = response.status;
+            throw error;
         }
 
         return data;

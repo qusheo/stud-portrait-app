@@ -55,7 +55,11 @@ test.describe('Личные данные профиля', () => {
         await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
 
         // Ожидается toast-заглушка об успешном сохранении.
-        await expect(page.locator('.Toastify__toast')).toContainText('Данные сохранены (тестовая заглушка)!');
+        // Фильтр по тексту: на странице могут быть и другие toast (ошибки
+        // запросов данных студента — зависит от наполненности БД).
+        await expect(
+            page.locator('.Toastify__toast', { hasText: 'Данные сохранены (тестовая заглушка)!' })
+        ).toBeVisible();
 
         // Режим редактирования закрывается: textarea исчезает, снова кнопка «Редактировать».
         await expect(textarea).toHaveCount(0);
