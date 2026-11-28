@@ -113,10 +113,12 @@ export default function ScientificActivity({ teacherId }) {
                             научных работ.
                         </p>
                     )}
-                    <p>
-                        С ключевыми словами: {data.coverage.with_keywords}; с рубриками: {data.coverage.with_topics}; без года:{' '}
-                        {data.coverage.unknown_year}.
-                    </p>
+                    {data.coverage && (
+                        <p>
+                            С ключевыми словами: {data.coverage.with_keywords}; с рубриками: {data.coverage.with_topics}; без года:{' '}
+                            {data.coverage.unknown_year}.
+                        </p>
+                    )}
                     <h3>Популярные темы по ключевым словам</h3>
                     <label>
                         Язык ключевых слов{' '}

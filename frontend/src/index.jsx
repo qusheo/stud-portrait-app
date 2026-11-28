@@ -1,7 +1,7 @@
 
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -43,6 +43,7 @@ import SuperSqlView from './views/super/SuperSqlView';
 import SuperUploadView from './views/super/SuperUploadView';
 import { SidebarLayout } from '@components/SidebarLayout';
 import PermissionGuard from './user/components/PermissionGuard.jsx';
+import UserSelfGuard from './user/components/UserSelfGuard.jsx';
 import { Permission } from './user/entities/permissions.ts';
 import reportWebVitals from './reportWebVitals';
 import { queryClient } from './utils/queryConfig';
@@ -67,6 +68,7 @@ const router = createBrowserRouter([
                     { path: '/admin/search', element: <AdminTargetSearchView />, handle: { permission: Permission.SEARCH } },
                     { path: '/admin/grouping', element: <AdminGroupingView />, handle: { permission: Permission.GROUPING } },
                     { path: '/admin/results', element: <AdminResultsView />, handle: { permission: Permission.RESULTS } },
+					{ path: '/projects', element: <></> },
                     {
                         path: '/admin/analysis/disciplines',
                         element: <AdminAnalysisDisciplinesView />,
@@ -118,12 +120,19 @@ const router = createBrowserRouter([
                     { path: '/super/upload', element: <SuperUploadView />, handle: { permission: Permission.UPLOAD } },
                     { path: '/super/sql', element: <SuperSqlView />, handle: { permission: Permission.SQL } },
 
-                    { path: '/user/:userId', element: <UserView />, handle: { permission: Permission.OWN_PORTRAIT } },
                     {
-                        path: '/user/:userId/report/:reportType',
-                        element: <UserReportView />,
-                        handle: { permission: Permission.OWN_REPORT }
-                    }
+                        element: <UserSelfGuard />,
+                        children: [
+                            { path: '/user/:userId', element: <UserView />, handle: { permission: Permission.OWN_PORTRAIT } },
+                            {
+                                path: '/user/:userId/report/:reportType',
+                                element: <UserReportView />,
+                                handle: { permission: Permission.OWN_REPORT }
+                            }
+                        ]
+                    },
+
+                    { path: '*', element: <Navigate to="/" replace /> }
                 ]
             }
         ]

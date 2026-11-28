@@ -1,11 +1,25 @@
 .TeacherView {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    flex-direction: column;
     gap: 16px;
     padding: 20px;
     background-color: #f4f6f9;
     border-radius: 8px;
     margin: 8px 0 8px 0;
+
+    &__fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+
+        @media (max-width: 600px) {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    &__science {
+        min-width: 0;
+    }
 
     &__block {
         display: flex;
@@ -43,6 +57,8 @@
     }
 
     @media (max-width: 600px) {
-        grid-template-columns: 1fr;
+        .TeacherView__fields {
+            grid-template-columns: 1fr;
+        }
     }
 }

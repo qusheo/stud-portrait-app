@@ -11,7 +11,6 @@ import { buildColumns } from './buildTeachersTable.js';
 import TeacherService from '@services/TeacherService.ts';
 
 import TeacherView from './TeacherView.jsx';
-import ScientificActivity from '@components/science/ScientificActivity';
 import DataTable from '@components/tables/DataTable';
 import Loading from '@components/ui/Loading.jsx';
 import { AutocompleteInput, Button } from '../../../components/index.js';
@@ -208,7 +207,6 @@ function AdminTeachersView() {
 
     return (
         <div className="AdminTeachersView">
-            <ScienceTab />
             <div className="AdminTeachersView__search">
                 <AutocompleteInput
                     type="text"
@@ -293,13 +291,3 @@ function AdminTeachersView() {
 
 export default AdminTeachersView;
 
-/** @description Toggle the scientific activity dashboard from the teachers page. */
-function ScienceTab() {
-    const [open, setOpen] = useState(false);
-    return (
-        <div className="AdminTeachersView__science">
-            <Button text={open ? 'Скрыть научную деятельность' : 'Научная деятельность'} onClick={() => setOpen(!open)} />
-            {open && <ScientificActivity />}
-        </div>
-    );
-}

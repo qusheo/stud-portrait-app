@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import './TeacherView.scss';
 
+import ScientificActivity from '@components/science/ScientificActivity';
+
 const fields = [
     { key: 'name', label: 'Фио' },
     { key: 'gender', label: 'Пол' },
@@ -38,15 +40,21 @@ function TeacherView({ teacher }) {
 
     return (
         <div className="TeacherView">
-            {fields.map(({ key, label }) => (
-                <div
-                    key={key}
-                    className="TeacherView__block"
-                >
-                    <div className="TeacherView__label">{label}</div>
-                    <div className="TeacherView__value">{renderValue(key, teacher[key])}</div>
-                </div>
-            ))}
+            <div className="TeacherView__fields">
+                {fields.map(({ key, label }) => (
+                    <div
+                        key={key}
+                        className="TeacherView__block"
+                    >
+                        <div className="TeacherView__label">{label}</div>
+                        <div className="TeacherView__value">{renderValue(key, teacher[key])}</div>
+                    </div>
+                ))}
+            </div>
+
+            <div className="TeacherView__science">
+                <ScientificActivity teacherId={teacher.id} />
+            </div>
         </div>
     );
 }

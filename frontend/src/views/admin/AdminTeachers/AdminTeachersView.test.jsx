@@ -29,6 +29,10 @@ vi.mock('@components/ui/Loading.jsx', () => ({
     default: ({ title }) => <div>{title}</div>
 }));
 
+vi.mock('@components/science/ScientificActivity', () => ({
+    default: ({ teacherId }) => <div data-testid="scientific-activity" data-teacher-id={teacherId} />
+}));
+
 vi.mock('@components/tables/DataTable', () => ({
     default: ({ rows, cellClickHandlers, onSelectionChange }) => (
         <div>
@@ -268,6 +272,19 @@ describe('AdminTeachersView', () => {
         fireEvent.click(screen.getByTestId('name-1'));
 
         expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+    });
+
+    it('показывает научную деятельность в карточке выбранного преподавателя', () => {
+        mockTeachersTable([teacher]);
+
+        render(<AdminTeachersView />);
+        expect(screen.queryByTestId('scientific-activity')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByTestId('name-1'));
+
+        const teacherCard = document.querySelector('.TeacherView');
+        const science = within(teacherCard).getByTestId('scientific-activity');
+        expect(science).toHaveAttribute('data-teacher-id', '10');
     });
 
     it('передает выбранного преподавателя на переход к профилю', () => {

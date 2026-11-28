@@ -6,7 +6,8 @@ export const LINK_TREE = [
         category: null,
         links: [
             { title: 'Статистика тестирования', to: '/admin/stats', permission: Permission.STATS },
-            { title: 'География тестирования', to: '/admin/geography', permission: Permission.GEOGRAPHY }
+            { title: 'География тестирования', to: '/admin/geography', permission: Permission.GEOGRAPHY },
+			{ title: 'Проекты', to: '/projects' }
         ]
     },
     {
@@ -41,7 +42,7 @@ export const LINK_TREE = [
         ]
     },
     {
-        category: 'Управление данными',
+        category: null,
         links: [{ title: 'Загрузка данных', to: '/upload', permission: Permission.UPLOAD_DATA }]
     }
 ];
