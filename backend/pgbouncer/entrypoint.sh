@@ -13,7 +13,7 @@ set -e
 
 cat > /etc/pgbouncer/pgbouncer.ini <<EOF
 [databases]
-${DB_NAME} = host=${DB_HOST} port=${DB_PORT} dbname=${DB_NAME}
+* = host=${DB_HOST} port=${DB_PORT}
 
 [pgbouncer]
 listen_addr = 0.0.0.0

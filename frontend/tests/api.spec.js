@@ -37,9 +37,9 @@ test.describe('api: authentication required', () => {
 });
 
 test.describe('api: routing and method handling', () => {
-    test('unknown endpoint returns 404', async ({ request }) => {
+    test('unknown endpoint without auth returns 401 (auth middleware precedes routing)', async ({ request }) => {
         const res = await request.get(`${API}/this-endpoint-does-not-exist/`);
-        expect(res.status()).toBe(404);
+        expect(res.status()).toBe(401);
     });
 
     test('GET on POST-only login endpoint returns 405', async ({ request }) => {

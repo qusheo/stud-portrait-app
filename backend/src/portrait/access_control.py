@@ -14,7 +14,7 @@ from .endpoints.auth import ACCESS_PERMISSION_KEYS
 
 # Пути, доступные без авторизации.
 PUBLIC_PATHS = (
-    #"/portrait/health/",
+    "/portrait/health/",
     "/portrait/",
 )
 

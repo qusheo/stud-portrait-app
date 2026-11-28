@@ -1,0 +1,2 @@
+# Скрипты, запускаемые внутри Linux-контейнеров, всегда в LF.
+backend/pgbouncer/entrypoint.sh text eol=lf
