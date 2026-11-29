@@ -6,6 +6,8 @@ import django.utils.timezone
 
 class Migration(migrations.Migration):
 
+    replaces = [("portrait", "0014_service_learning_project")]
+
     dependencies = [
         ("portrait", "0013_normalize_teachers"),
     ]
