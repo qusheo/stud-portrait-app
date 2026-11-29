@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Select } from 'antd';
 
+import Api from '../../api';
 import GradesUploadService from '@services/GradesUploadService';
 import RsvResultsUploadService from '@services/RsvResultsUploadService';
 import TeachersUploadService from '@services/TeachersUploadService';
@@ -52,6 +53,24 @@ function UploadView() {
     const [error, setError] = useState(null);
 
     const currentType = UPLOAD_TYPES.find(type => type.value === uploadType);
+
+    const handleDownloadTemplate = () => {
+        setError(null);
+        Api.getUploadTemplate(uploadType)
+            .then(response => {
+                if (!response.ok) throw new Error();
+                return response.blob();
+            })
+            .then(blob => {
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `template_${uploadType}.xlsx`;
+                link.click();
+                URL.revokeObjectURL(url);
+            })
+            .catch(() => setError('Не удалось скачать шаблон'));
+    };
 
     const handleFileChange = files => {
         setSelectedFile(files[0] ?? null);
@@ -114,6 +133,9 @@ function UploadView() {
                     type="accept"
                 /></div>
             </FlexRow>
+			<div className="download-template" onClick={handleDownloadTemplate}>
+                Скачать шаблон
+            </div>
 
             {uploadResult && <div className="success-banner">✅ Загрузка завершена: {formatResult(uploadResult)}</div>}
             {error && <div className="error-banner">{error}</div>}

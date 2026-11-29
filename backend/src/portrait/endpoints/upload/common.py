@@ -5,7 +5,7 @@ import re
 import openpyxl
 
 from ..auth import get_account_type
-from ..dataload import clean_value, convert_grade_to_int, parse_gender
+from ..dataload import clean_value
 from ..helpers.common import ResponseError
 from ...models import User as PortraitUser
 
@@ -14,6 +14,23 @@ UPLOAD_PERMISSION_ROLES = (
     PortraitUser.AccountType.CENTRE,
     PortraitUser.AccountType.INSTITUTION_ADMIN,
 )
+
+# Канонические текстовые оценки (CHECK-констрейнты в academicperformance).
+GRADE_TEXT_MAP = {
+    "отл.": "отл.", "отл": "отл.", "отлично": "отл.", "5": "отл.",
+    "хор.": "хор.", "хор": "хор.", "хорошо": "хор.", "4": "хор.",
+    "удовл.": "удовл.", "удовл": "удовл.", "удовлетворительно": "удовл.", "3": "удовл.",
+    "неудовл.": "неудовл.", "неудовл": "неудовл.", "неудовлетворительно": "неудовл.", "2": "неудовл.",
+    "не явился": "не явился", "неявка": "не явился", "1": "не явился",
+}
+
+
+def normalize_grade(value) -> str | None:
+    """Приводит оценку к каноническому тексту ('отл.', 'хор.', …) или None."""
+    text = clean_value(value)
+    if text is None:
+        return None
+    return GRADE_TEXT_MAP.get(str(text).strip().lower())
 
 
 def check_upload_permission(request):

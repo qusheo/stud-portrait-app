@@ -157,6 +157,43 @@ class UploadRsvTests(BaseTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["mapped"], 1)
 
+    def test_wide_single_sheet_format(self):
+        from portrait.endpoints.upload.rsv_results import load_rsv_records, parse_rsv_excel
+
+        excel = make_xlsx({
+            "Лист1": [
+                ["Данные об участнике", "", "", "", "", "", "", "Уровни проявленности компетенций", "Мотивационный профиль", "Ценностный профиль"],
+                [
+                    "ID Корпоративный Email", "Подразделение", "Курс",
+                    "Уровень подготовки", "Специальность/направление",
+                    "ID участника проекта", "Лидерство", "Заработок", "Здоровый образ жизни",
+                ],
+                [
+                    "0000000001", "Школа", "Первый",
+                    "Бакалавриат", "44.04.01 Педагогическое образование",
+                    "555001", 500, 620, 700,
+                ],
+            ]
+        })
+        excel.seek(0)
+        parsed = parse_rsv_excel(excel)
+
+        self.assertIn("_wide", parsed)
+        stats = load_rsv_records(parsed, {"res_year": "2026/2027", "inst_name": "ТюмГУ", "center_name": "ЦК ТюмГУ"})
+        self.assertEqual(stats["created"], 1)
+        self.assertEqual(stats["participants_created"], 1)
+
+        participant = Participants.objects.get(part_rsv_id="555001")
+        self.assertEqual(participant.part_course_num, 1)
+        self.assertEqual(participant.part_uni_id, "0000000001")
+        result = Results.objects.get(res_participant=participant)
+        self.assertEqual(result.res_year, "2026/2027")
+        self.assertEqual(result.res_comp_leadership, 500)
+        self.assertEqual(float(result.res_mot_salary), 620.0)
+        self.assertEqual(result.res_val_health, 700)
+        self.assertEqual(result.res_institution.inst_name, "ТюмГУ")
+        self.assertEqual(result.res_center.center_name, "ЦК ТюмГУ")
+
 
 class UploadGradesTests(BaseTestCase):
     def setUp(self):
@@ -190,7 +227,7 @@ class UploadGradesTests(BaseTestCase):
         performance = Academicperformances.objects.get(
             perf_participant=self.participant, perf_discipline="Математика"
         )
-        self.assertEqual(performance.perf_main, "5")
+        self.assertEqual(performance.perf_main, "отл.")
         self.assertEqual(float(performance.perf_current), 4.7)
 
 
@@ -250,3 +287,67 @@ class UploadTeachersTests(BaseTestCase):
         self.assertFalse(
             Teacher.objects.filter(name="Без Вуза").exists()
         )
+
+
+class UploadTemplateTests(BaseTestCase):
+    def setUp(self):
+        self.client = Client()
+
+    def test_anonymous(self):
+        response = self.client.get(reverse("upload_template"), {"type": "rsv"})
+        self.assertEqual(response.status_code, 401)
+
+    def test_student_forbidden(self):
+        user = create_account(
+            account_type=PortraitUser.AccountType.STUDENT, username="tpl_student"
+        )
+        self.client.force_login(user)
+        response = self.client.get(reverse("upload_template"), {"type": "rsv"})
+        self.assertEqual(response.status_code, 403)
+
+    def read_headers(self, response):
+        workbook = openpyxl.load_workbook(BytesIO(response.content))
+        worksheet = workbook.active
+        return [list(row) for row in worksheet.iter_rows(values_only=True)]
+
+    def test_rsv_template(self):
+        self.client.force_login(create_account(username="tpl_rsv"))
+        response = self.client.get(reverse("upload_template"), {"type": "rsv"})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.content.startswith(b"PK"))
+        self.assertIn("template_rsv.xlsx", response["Content-Disposition"])
+
+        rows = self.read_headers(response)
+        self.assertEqual(rows[0][0], "Данные об участнике")
+        headers = rows[1]
+        self.assertIn("ID участника проекта", headers)
+        self.assertIn("Лидерство", headers)
+        self.assertIn("Заработок", headers)
+        self.assertIn("Здоровый образ жизни", headers)
+
+    def test_grades_template(self):
+        self.client.force_login(create_account(username="tpl_grades"))
+        response = self.client.get(reverse("upload_template"), {"type": "grades"})
+        self.assertEqual(response.status_code, 200)
+        rows = self.read_headers(response)
+        self.assertIn("student_name", rows[0])
+        self.assertIn("perf_main_attestation", rows[0])
+
+    def test_teachers_template(self):
+        self.client.force_login(create_account(username="tpl_teachers"))
+        response = self.client.get(reverse("upload_template"), {"type": "teachers"})
+        self.assertEqual(response.status_code, 200)
+        rows = self.read_headers(response)
+        self.assertIn("name", rows[0])
+        self.assertIn("institution", rows[0])
+        self.assertIn("disciplines", rows[0])
+
+    def test_unknown_type(self):
+        self.client.force_login(create_account(username="tpl_unknown"))
+        response = self.client.get(reverse("upload_template"), {"type": "weird"})
+        self.assertEqual(response.status_code, 400)
+
+    def test_wrong_method(self):
+        self.client.force_login(create_account(username="tpl_method"))
+        response = self.client.post(reverse("upload_template"), {"type": "rsv"})
+        self.assertEqual(response.status_code, 405)

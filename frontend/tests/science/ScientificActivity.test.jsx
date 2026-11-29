@@ -6,6 +6,25 @@ import TeacherService from '../../src/services/TeacherService';
 
 vi.mock('../../src/services/TeacherService', () => ({ default: { getScientificActivity: vi.fn() } }));
 
+vi.mock('antd', async importOriginal => {
+    const actual = await importOriginal();
+    return {
+        ...actual,
+        Select: ({ options = [], value, onChange }) => (
+            <select
+                value={value ?? ''}
+                onChange={event => onChange(event.target.value || undefined)}
+            >
+                {options.map(option => (
+                    <option key={option.value} value={option.value}>
+                        {option.label ?? option.name}
+                    </option>
+                ))}
+            </select>
+        )
+    };
+});
+
 const dataset = {
     publications_count: 0,
     teachers_count: 0,

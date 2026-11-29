@@ -124,6 +124,7 @@ urlpatterns = [
 
     # UPLOAD module
     path('upload/import/', upload_views.import_upload, name='upload_import'),
+    path('upload/template/', upload_views.download_template, name='upload_template'),
 
     # GENDOX module
     path('gendox/generate-resume-docx/', gendox.generate_docx_resume,      name='gendox_generate_resume_docx'),

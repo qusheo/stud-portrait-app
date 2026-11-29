@@ -98,6 +98,7 @@ CREATE TABLE Participants
 (
     part_id          INTEGER       PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
     part_rsv_id         VARCHAR(512)  UNIQUE NOT NULL,  -- ID участника RSV,
+    part_uni_id      VARCHAR(512),   -- ID студента в базе вуза
     part_course_num  INTEGER,
     part_name        VARCHAR(1024),
     part_gender      INT

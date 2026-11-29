@@ -1,5 +1,7 @@
 """Загрузка Excel с результатами РСВ-тестирования."""
 
+import datetime
+
 from django.db import transaction
 from django.utils import timezone
 
@@ -13,16 +15,17 @@ from ...constants import (
 from ...models import (
     Competencecenters,
     Courseresults,
-    Educationforms,
     Educationlevels,
-    Educationspecialties,
     Institutions,
     Participants,
     Results,
+    Specialties,
     Studentmapping,
+    Studyforms,
 )
 from ..dataload import clean_value, parse_gender
-from .common import find_columns, iter_sheet_rows, open_workbook
+from ..helpers.common import ResponseError
+from .common import find_columns, iter_sheet_rows, normalize_header, open_workbook
 
 SHEETS = {
     "Связь ФИО и ID": {
@@ -52,9 +55,99 @@ SHEETS = {
     },
 }
 
+# Алиасы заголовков широкого однолистового формата (выгрузка КЦП).
+_WIDE_EXTRA_ALIASES = {
+    "следование_правилам": COMP.RULE_COMPLY,
+    "заработок": "res_mot_salary",
+    "смысл": "res_mot_purpose",
+    "традиция": "res_mot_tradition",
+    "условия_труда": "res_mot_work_conditions",
+    "здоровый_образ_жизни": "res_val_health",
+    "семейные_ценности": "res_val_family",
+    "сохранение_природы": "res_val_environment",
+}
+
+_WIDE_PARTICIPANT_ALIASES = {
+    "id_участника_проекта": "part_rsv_id",
+    "id_корпоративный_email": "uni_id",
+    "курс": "course",
+    "уровень_подготовки": "edu_level_name",
+    "форма_обучения": "form_name",
+    "специальность/направление": "spec_name",
+}
+
+_COURSE_NAMES = {
+    "первый": 1, "второй": 2, "третий": 3,
+    "четвёртый": 4, "четвертый": 4, "пятый": 5, "шестой": 6,
+}
+
+
+def _wide_alias_queue() -> dict:
+    """Очередь полей по нормализованному заголовку (для дублей заголовков)."""
+    queue = {}
+    for field in COMP.list:
+        queue.setdefault(normalize_header(COMP.names[field]), []).append(field)
+        queue.setdefault(normalize_header(field), []).append(field)
+    for field in MOT.list:
+        queue.setdefault(normalize_header(MOT.names[field]), []).append(field)
+        queue.setdefault(normalize_header(field), []).append(field)
+    for field in VAL.list:
+        queue.setdefault(normalize_header(VAL.names[field]), []).append(field)
+        queue.setdefault(normalize_header(field), []).append(field)
+    for alias, field in _WIDE_EXTRA_ALIASES.items():
+        queue.setdefault(alias, []).append(field)
+    for alias, field in _WIDE_PARTICIPANT_ALIASES.items():
+        queue.setdefault(alias, []).append(field)
+    return queue
+
+
+def _find_wide_columns(worksheet, scan_rows=10):
+    """Находит строку заголовков широкого формата и маппит поля на колонки.
+
+    Дублирующиеся заголовки (например «Саморазвитие» в компетенциях и
+    мотиваторах) распределяются по порядку: компетенции, мотиваторы, ценности.
+    """
+    queue = _wide_alias_queue()
+
+    for row in worksheet.iter_rows(min_row=1, max_row=scan_rows):
+        headers = [normalize_header(cell.value) for cell in row]
+        if sum(1 for header in headers if header in queue) < 5:
+            continue
+
+        remaining = {key: list(fields) for key, fields in queue.items()}
+        columns = {}
+        for index, header in enumerate(headers):
+            if header in remaining and remaining[header]:
+                columns[remaining[header].pop(0)] = index
+
+        if "part_rsv_id" in columns:
+            return row[0].row + 1, columns
+
+    return None
+
+
+def _parse_course(value):
+    text = clean_value(value)
+    if text is None:
+        return None
+    text = str(text).strip().lower()
+    if text.isdigit():
+        return int(text)
+    return _COURSE_NAMES.get(text)
+
+
+def _current_academic_year() -> str:
+    today = datetime.date.today()
+    start = today.year if today.month >= 7 else today.year - 1
+    return f"{start}/{start + 1}"
+
 
 def parse_rsv_excel(excel_file) -> dict:
-    """Разбирает мультисheet-файл РСВ в словарь лист → список записей."""
+    """Разбирает мультисheet-файл РСВ в словарь лист → список записей.
+
+    Если знакомых листов нет, пробует широкий однолистовый формат
+    (русские заголовки показателей, колонка «ID участника проекта»).
+    """
     workbook = open_workbook(excel_file)
     parsed = {}
 
@@ -67,11 +160,22 @@ def parse_rsv_excel(excel_file) -> dict:
             iter_sheet_rows(worksheet, start_row, columns, config["key"])
         )
 
-    return parsed
+    if parsed:
+        return parsed
+
+    worksheet = workbook[workbook.sheetnames[0]]
+    found = _find_wide_columns(worksheet)
+    if found is None:
+        raise ResponseError("Не удалось найти строку заголовков в файле", status=400)
+    start_row, columns = found
+    return {"_wide": list(iter_sheet_rows(worksheet, start_row, columns, "part_rsv_id"))}
 
 
-def load_rsv_records(parsed: dict) -> dict:
-    """Загружает разобранные записи РСВ в БД. Возвращает счётчики результата."""
+def load_rsv_records(parsed: dict, context: dict | None = None) -> dict:
+    """Загружает разобранные записи РСВ в БД. Возвращает счётчики результата.
+
+    context — опциональные значения для широкого формата: res_year, inst_name.
+    """
     counters = {
         "created": 0,
         "updated": 0,
@@ -79,8 +183,12 @@ def load_rsv_records(parsed: dict) -> dict:
         "participants_created": 0,
         "participants_updated": 0,
     }
+    context = context or {}
 
     with transaction.atomic():
+        for record in parsed.get("_wide", []):
+            _load_wide_record(record, context, counters)
+
         for record in parsed.get("Связь ФИО и ID", []):
             rsv_id = clean_value(record.get("rsv_id"))
             student_name = clean_value(record.get("student_name"))
@@ -112,10 +220,10 @@ def load_rsv_records(parsed: dict) -> dict:
                 edu_level, _ = Educationlevels.objects.get_or_create(edu_level_name=level_name)
             edu_form = None
             if form_name := clean_value(record.get("form_name")):
-                edu_form, _ = Educationforms.objects.get_or_create(edu_form_name=form_name)
+                edu_form, _ = Studyforms.objects.get_or_create(form_name=form_name)
             edu_specialty = None
             if spec_name := clean_value(record.get("spec_name")):
-                edu_specialty, _ = Educationspecialties.objects.get_or_create(edu_spec_name=spec_name)
+                edu_specialty, _ = Specialties.objects.get_or_create(spec_name=spec_name)
 
             participant, created = Participants.objects.get_or_create(
                 part_rsv_id=str(rsv),
@@ -209,3 +317,69 @@ def _update_score_fields(record: dict, fields, value_type) -> int:
         res_participant=participant,
         res_year=clean_value(record.get("res_year")),
     ).update(**updates)
+
+
+def _load_wide_record(record: dict, context: dict, counters: dict) -> None:
+    """Загружает одну строку широкого формата (участник + показатели)."""
+    rsv = clean_value(record.get("part_rsv_id"))
+    if not rsv:
+        return
+
+    course = _parse_course(record.get("course"))
+    uni_id = clean_value(record.get("uni_id"))
+    participant, created = Participants.objects.get_or_create(
+        part_rsv_id=str(rsv),
+        defaults={"part_course_num": course, "part_uni_id": uni_id},
+    )
+    participant_updates = {}
+    if course is not None and participant.part_course_num != course:
+        participant_updates["part_course_num"] = course
+    if uni_id is not None and participant.part_uni_id != uni_id:
+        participant_updates["part_uni_id"] = uni_id
+    if participant_updates:
+        Participants.objects.filter(pk=participant.pk).update(**participant_updates)
+    counters["participants_created" if created else "participants_updated"] += 1
+
+    institution = None
+    if inst_name := clean_value(context.get("inst_name")):
+        institution, _ = Institutions.objects.get_or_create(inst_name=inst_name)
+    center = None
+    if center_name := clean_value(context.get("center_name")):
+        center, _ = Competencecenters.objects.get_or_create(center_name=center_name)
+    edu_level = None
+    if level_name := clean_value(record.get("edu_level_name")):
+        edu_level, _ = Educationlevels.objects.get_or_create(edu_level_name=level_name)
+    edu_form = None
+    if form_name := clean_value(record.get("form_name")):
+        edu_form, _ = Studyforms.objects.get_or_create(form_name=form_name)
+    edu_specialty = None
+    if spec_name := clean_value(record.get("spec_name")):
+        edu_specialty, _ = Specialties.objects.get_or_create(spec_name=spec_name)
+
+    result, created_res = Results.objects.update_or_create(
+        res_participant=participant,
+        res_year=context.get("res_year") or _current_academic_year(),
+        defaults={
+            tRES.CENTER: center,
+            tRES.INSTITUTION: institution,
+            tRES.EDU_LEVEL: edu_level,
+            tRES.EDU_FORM: edu_form,
+            tRES.EDU_SPEC: edu_specialty,
+            tRES.COURSE_NUM: course,
+        },
+    )
+
+    score_updates = {}
+    for comp in COMP.list:
+        if (value := clean_value(record.get(comp), int)) is not None:
+            score_updates[comp] = value
+    for mot in MOT.list:
+        if (value := clean_value(record.get(mot), float)) is not None:
+            score_updates[mot] = value
+    for val in VAL.list:
+        if (value := clean_value(record.get(val), int)) is not None:
+            score_updates[val] = value
+    if score_updates:
+        Results.objects.filter(pk=result.pk).update(**score_updates)
+
+    counters["created" if created_res else "updated"] += 1

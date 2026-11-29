@@ -272,7 +272,7 @@ describe('AdminPortraitView', () => {
         renderView();
 
         expect(
-            await screen.findByText('Загрузка портрета студента...')
+            await screen.findByText('Загрузка...')
         ).toBeInTheDocument();
 
         resolvePortrait({ data: portraitData() });
@@ -383,7 +383,8 @@ describe('AdminPortraitView', () => {
             screen.getByRole('button', { name: 'Мотиваторы' })
         );
 
-        expect(screen.getAllByTestId('chart').length).toBeGreaterThan(0);
+        expect(screen.getByText('Зарплата')).toBeInTheDocument();
+        expect(screen.getByText('650')).toBeInTheDocument();
 
         fireEvent.click(
             screen.getByRole('button', { name: 'Ценности' })

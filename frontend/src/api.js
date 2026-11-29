@@ -156,6 +156,10 @@ async getCsrfToken() {
         return this.postUploadFile(file, 'teachers');
     }
 
+    getUploadTemplate(type) {
+        return apiFetch(`${HOST}/portrait/upload/template/?type=${encodeURIComponent(type)}`);
+    }
+
     postUploadFile(file, type) {
         const formData = new FormData();
         formData.append('file', file);

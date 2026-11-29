@@ -8,8 +8,8 @@ from ...models import (
     Participants,
     Studentmapping,
 )
-from ..dataload import clean_value, convert_grade_to_int
-from .common import find_columns, iter_sheet_rows, open_workbook
+from ..dataload import clean_value
+from .common import find_columns, iter_sheet_rows, normalize_grade, open_workbook
 
 FIELDS = [
     "student_name", "perf_year", "perf_discipline",
@@ -74,7 +74,7 @@ def load_grades_records(parsed: dict) -> dict:
             if digital is not None:
                 defaults["perf_digital"] = digital
             for field in GRADE_FIELDS:
-                grade = convert_grade_to_int(clean_value(record.get(field)))
+                grade = normalize_grade(record.get(field))
                 if grade is not None:
                     defaults["perf_main" if field == "perf_main_attestation" else field] = grade
 

@@ -1,5 +1,16 @@
 .UploadView {
     padding: 24px;
+	.download-template {
+		margin: 8px;
+		font-weight: 340;
+		font-size: 14px;
+		color: #04160a;
+		cursor: pointer;
+		:hover{
+			color: #1d7a3e;
+			font-weight: 600;
+		}
+	}
 
     .upload-type-select {
         min-width: 320px;
