@@ -78,7 +78,7 @@ function UploadView() {
 
     return (
         <div className="UploadView">
-            <h2>Загрузка данных «Россия — страна возможностей»</h2>
+            <h2>Загрузка данных</h2>
 
             <FlexRow>
                 <LabelledBox label="Тип данных">
@@ -97,6 +97,7 @@ function UploadView() {
 
                 <LabelledBox label="Выбор файла">
                     <FileInput
+                        style={{ width: 200 }}
                         id="upload-excel-file"
                         accept=".xlsx, .xls"
                         onChange={handleFileChange}
@@ -104,13 +105,14 @@ function UploadView() {
                         palette={ADMIN_PALETTE.GRAY}
                     />
                 </LabelledBox>
-
+                {/* <div className="upload-file-name">{selectedFile?.name}</div> */}
+                <div style={{ display: 'flex', marginLeft: 10, marginTop: 20 }}>
                 <Button
-                    text={uploading ? 'Загрузка...' : 'Загрузить файл'}
+                    text={uploading ? 'Загрузка...' : 'Загрузить'}
                     onClick={handleUpload}
                     disabled={uploading || !selectedFile}
-                    palette={ADMIN_PALETTE.GREEN}
-                />
+                    type="accept"
+                /></div>
             </FlexRow>
 
             {uploadResult && <div className="success-banner">✅ Загрузка завершена: {formatResult(uploadResult)}</div>}

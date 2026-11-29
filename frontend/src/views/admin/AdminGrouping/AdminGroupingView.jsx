@@ -1,9 +1,14 @@
-import { MatchingService } from '@services';
-import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { MatchingService, StudentService } from '@services';
+import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Checkbox } from 'antd';
-import { Loading, TabButton } from '../../../components';
+import { Button, Empty, Loading, TabButton } from '../../../components';
 import { StudentSearch } from '../AdminPortrait/AdminPortraitView';
+import MatchedCard from './MatchedCard';
+import MatchedStudentModal from './MatchedStudentModal';
+import PersonDetailsModal from './PersonDetailsModal';
+import TeacherSearch from './TeacherSearch';
+import { flattenSourceValues } from './matchingIndicators';
 import './AdminGroupingView.scss';
 
 function SearchBar() {
@@ -22,28 +27,60 @@ function SearchBar() {
     );
 }
 function AdminGroupingView() {
-    const navigate = useNavigate();
     const location = useLocation();
     const initialStudentId = location.state?.studentId ?? null;
 
     const [isGroupingLoading, setGroupigLoading] = useState(false);
     const [activeTab, setActiveTab] = useState('student');
-    const [mainStudent, setMainStudent] = useState(initialStudentId);
+    const [selectedStudent, setSelectedStudent] = useState(initialStudentId ? { id: initialStudentId } : null);
+    const [selectedTeacher, setSelectedTeacher] = useState(null);
+    const [isDetailsOpen, setDetailsOpen] = useState(false);
+    const [matchedStudents, setMatchedStudents] = useState([]);
+    const [sourceValues, setSourceValues] = useState(null);
+    const [selectedMatch, setSelectedMatch] = useState(null);
 
-    const getGroup = async () => {
-        try {
-            setGroupigLoading(true);
-            const data = await MatchingService.getMatchGroups();
-            rows = data ?? [];
-        } catch (e) {
-        } finally {
-            setGroupigLoading(false);
+    const mainStudentId = selectedStudent?.id ?? null;
+    const selectedPerson = activeTab === 'student' ? selectedStudent && { type: 'student', ...selectedStudent } : selectedTeacher && { type: 'teacher', ...selectedTeacher };
+
+    useEffect(() => {
+        if (!mainStudentId) {
+            setMatchedStudents([]);
+            setSourceValues(null);
+            return;
         }
-    };
-    const redirectToPortrait = (id) => {
-        if (!id) return;
-        navigate('/admin/portrait', { state: { studentId: id } });
-    };
+
+        let cancelled = false;
+
+        const loadMatches = async () => {
+            setGroupigLoading(true);
+
+            try {
+                const [matchData, portraitData] = await Promise.all([
+                    MatchingService.getMatchingStudents({ studentId: mainStudentId, amount: 20 }),
+                    StudentService.getStudentPortrait(mainStudentId)
+                ]);
+
+                if (cancelled) return;
+
+                setMatchedStudents(matchData?.data?.students ?? []);
+                setSourceValues(flattenSourceValues(portraitData?.data));
+            } catch (e) {
+                if (!cancelled) {
+                    setMatchedStudents([]);
+                    setSourceValues(null);
+                }
+            } finally {
+                if (!cancelled) setGroupigLoading(false);
+            }
+        };
+
+        loadMatches();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [mainStudentId]);
+
     return (
         <div className="AdminGroupingView">
             <div className='AdminGroupingView-header'>
@@ -54,9 +91,49 @@ function AdminGroupingView() {
                 </div>
             </div>
             <SearchBar />
-            <StudentSearch initialStudentId={initialStudentId} onSelectStudent={(student) => setMainStudent(student)} />
-            {mainStudent && <p>Student ID: {mainStudent}</p>}
-            {isGroupingLoading && <Loading />}
+            {activeTab === 'student' ? (
+                <StudentSearch initialStudentId={initialStudentId} onSelectStudent={(id) => setSelectedStudent({ id })} />
+            ) : (
+                <TeacherSearch onSelectTeacher={(teacher) => setSelectedTeacher({ id: teacher.id, name: teacher.name })} />
+            )}
+            {selectedPerson && (
+                <div className="AdminGroupingView-selected">
+                    <span className="AdminGroupingView-selectedLabel">Выбран:</span>
+                    <span className="AdminGroupingView-selectedName">
+                        {selectedPerson.type === 'student'
+                            ? `Студент ID: ${selectedPerson.id}`
+                            : selectedPerson.name || `Преподаватель ID: ${selectedPerson.id}`}
+                    </span>
+                    <Button text="Подробнее" onClick={() => setDetailsOpen(true)} />
+                </div>
+            )}
+            {activeTab === 'student' && isGroupingLoading && <Loading title="Подбор студентов..." />}
+            {activeTab === 'student' && !isGroupingLoading && mainStudentId && matchedStudents.length > 0 && (
+                <div className="AdminGroupingView-matches">
+                    {matchedStudents.map(student => (
+                        <MatchedCard
+                            key={student.studentId}
+                            student={student}
+                            sourceValues={sourceValues}
+                            onSelect={setSelectedMatch}
+                        />
+                    ))}
+                </div>
+            )}
+            {activeTab === 'student' && !isGroupingLoading && mainStudentId && matchedStudents.length === 0 && (
+                <Empty title="Совпадений не найдено" />
+            )}
+            <MatchedStudentModal
+                open={Boolean(selectedMatch)}
+                student={selectedMatch}
+                sourceValues={sourceValues}
+                onClose={() => setSelectedMatch(null)}
+            />
+            <PersonDetailsModal
+                open={isDetailsOpen}
+                person={selectedPerson}
+                onClose={() => setDetailsOpen(false)}
+            />
         </div>
     );
 }

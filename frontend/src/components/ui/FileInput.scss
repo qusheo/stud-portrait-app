@@ -9,6 +9,7 @@ input.FileInput[type='file'] {
 
     font-size: 14px !important;
     font-weight: 500 !important;
+    width: 180px;
 
     &::file-selector-button {
         display: none;
