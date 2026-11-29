@@ -14,6 +14,21 @@
         display: flex;
         flex-direction: column;
         gap: 6px;
+
+        .ant-select {
+            min-width: 200px;
+        }
+    }
+    &__select--institution {
+        max-width: 500px;
+    }
+    &__option-ellipsis {
+        display: inline-block;
+        max-width: 500px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        vertical-align: bottom;
     }
     &__metrics p {
         padding: 16px;

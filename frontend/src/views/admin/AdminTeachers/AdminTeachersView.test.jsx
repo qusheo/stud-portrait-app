@@ -274,17 +274,15 @@ describe('AdminTeachersView', () => {
         expect(screen.getAllByText('—').length).toBeGreaterThan(0);
     });
 
-    it('показывает научную деятельность в карточке выбранного преподавателя', () => {
+    it('показывает научную деятельность на вкладке «Статьи»', () => {
         mockTeachersTable([teacher]);
 
         render(<AdminTeachersView />);
         expect(screen.queryByTestId('scientific-activity')).not.toBeInTheDocument();
 
-        fireEvent.click(screen.getByTestId('name-1'));
+        fireEvent.click(screen.getByRole('button', { name: 'Статьи' }));
 
-        const teacherCard = document.querySelector('.TeacherView');
-        const science = within(teacherCard).getByTestId('scientific-activity');
-        expect(science).toHaveAttribute('data-teacher-id', '10');
+        expect(screen.getByTestId('scientific-activity')).toBeInTheDocument();
     });
 
     it('передает выбранного преподавателя на переход к профилю', () => {

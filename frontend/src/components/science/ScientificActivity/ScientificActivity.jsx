@@ -1,6 +1,7 @@
 import './ScientificActivity.scss';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Select, Tooltip } from 'antd';
 import TeacherService from '@services/TeacherService.ts';
 import Chart from 'react-apexcharts';
 import { publicationScale } from '@utils/scienceCharts';
@@ -31,6 +32,21 @@ export default function ScientificActivity({ teacherId }) {
     const groups = data?.direction_groups || {};
     const activeClassifier = groups[classifier] ? classifier : Object.keys(groups)[0];
     const directions = groups[activeClassifier]?.items || [];
+
+    const institutionOptions = (data?.institutions || []).map(i => ({
+        value: i.inst_id,
+        name: i.inst_name,
+        label: (
+            <Tooltip
+                title={i.inst_name}
+                placement="topLeft"
+            >
+                <span className="ScientificActivity__option-ellipsis">{i.inst_name}</span>
+            </Tooltip>
+        )
+    }));
+
+    const yearOptions = (data?.available_years || []).map(value => ({ value: String(value), label: String(value) }));
     const topics =
         data?.topic_groups?.[topicLanguage] ??
         (data?.popular_topics || []).filter(
@@ -46,44 +62,35 @@ export default function ScientificActivity({ teacherId }) {
                 {!teacherId && (
                     <label>
                         Вуз
-                        <select
-                            value={institutionId}
-                            onChange={e => {
-                                setInstitutionId(e.target.value);
+                        <Select
+                            className="ScientificActivity__select--institution"
+                            value={institutionId || undefined}
+                            placeholder="Все вузы"
+                            allowClear
+                            showSearch
+                            popupMatchSelectWidth={false}
+                            filterOption={(input, option) => option.name.toLowerCase().includes(input.trim().toLowerCase())}
+                            options={institutionOptions}
+                            onChange={value => {
+                                setInstitutionId(value ?? '');
                                 setPage(1);
                             }}
-                        >
-                            <option value="">Все вузы</option>
-                            {(data?.institutions || []).map(i => (
-                                <option
-                                    key={i.inst_id}
-                                    value={i.inst_id}
-                                >
-                                    {i.inst_name}
-                                </option>
-                            ))}
-                        </select>
+                        />
                     </label>
                 )}
                 <label>
                     Год публикации
-                    <select
-                        value={year}
-                        onChange={e => {
-                            setYear(e.target.value);
+                    <Select
+                        className="ScientificActivity__select--year"
+                        value={year || undefined}
+                        placeholder="Все годы"
+                        allowClear
+                        options={yearOptions}
+                        onChange={value => {
+                            setYear(value ?? '');
                             setPage(1);
                         }}
-                    >
-                        <option value="">Все годы</option>
-                        {(data?.available_years || []).map(value => (
-                            <option
-                                key={value}
-                                value={value}
-                            >
-                                {value}
-                            </option>
-                        ))}
-                    </select>
+                    />
                 </label>
             </div>
             {isPending && <p role="status">Загрузка статистики…</p>}
@@ -122,14 +129,15 @@ export default function ScientificActivity({ teacherId }) {
                     <h3>Популярные темы по ключевым словам</h3>
                     <label>
                         Язык ключевых слов{' '}
-                        <select
+                        <Select
                             value={topicLanguage}
-                            onChange={e => setTopicLanguage(e.target.value)}
-                        >
-                            <option value="ru">Русские термины</option>
-                            <option value="latin">Термины латиницей</option>
-                            <option value="all">Все термины</option>
-                        </select>
+                            options={[
+                                { value: 'ru', label: 'Русские термины' },
+                                { value: 'latin', label: 'Термины латиницей' },
+                                { value: 'all', label: 'Все термины' }
+                            ]}
+                            onChange={setTopicLanguage}
+                        />
                     </label>
                     <p>Переводы одного понятия не объединяются автоматически. Фильтр меняет только список тем, а не количество работ.</p>
                     {topics.length > 0 && (
@@ -164,19 +172,14 @@ export default function ScientificActivity({ teacherId }) {
                     {activeClassifier && (
                         <label>
                             Классификатор{' '}
-                            <select
+                            <Select
                                 value={activeClassifier}
-                                onChange={e => setClassifier(e.target.value)}
-                            >
-                                {Object.keys(groups).map(key => (
-                                    <option
-                                        key={key}
-                                        value={key}
-                                    >
-                                        {SCIENCE_CLASSIFIERS[key] || key}
-                                    </option>
-                                ))}
-                            </select>
+                                options={Object.keys(groups).map(key => ({
+                                    value: key,
+                                    label: SCIENCE_CLASSIFIERS[key] || key
+                                }))}
+                                onChange={setClassifier}
+                            />
                         </label>
                     )}
                     <p>Количество направлений рассчитывается отдельно в выбранной классификации.</p>

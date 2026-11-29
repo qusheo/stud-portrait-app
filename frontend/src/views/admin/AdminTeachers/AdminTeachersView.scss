@@ -3,6 +3,13 @@
     height: 100%;
     overflow-x: hidden;
     padding-right: 8px;
+    &__header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: flex-end;
+        margin-bottom: 8px;
+        gap: 8px;
+    }
     &__science {
         display: flex;
         flex-direction: column;

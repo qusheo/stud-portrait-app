@@ -478,8 +478,8 @@ def resolve_dsn():
         return dsn
     from dotenv import load_dotenv
     here = Path(__file__).resolve()
-    load_dotenv(here.parents[2] / ".env")  # backend/.env (локальная разработка)
-    load_dotenv(here.parents[1] / ".env")  # backend/src/.env (контейнер)
+    load_dotenv(here.parents[3] / ".env")  # backend/.env (локальная разработка)
+    load_dotenv(here.parents[2] / ".env")  # backend/src/.env (контейнер)
     return "dbname={} user={} password={} host={} port={}".format(
         os.environ["DB_NAME"], os.environ["DB_USER"], os.environ["DB_PASSWORD"],
         os.environ.get("DB_HOST", "localhost"), os.environ.get("DB_PORT", "5432"))

@@ -11,9 +11,10 @@ import { buildColumns } from './buildTeachersTable.js';
 import TeacherService from '@services/TeacherService.ts';
 
 import TeacherView from './TeacherView.jsx';
+import ScientificActivity from '@components/science/ScientificActivity';
 import DataTable from '@components/tables/DataTable';
 import Loading from '@components/ui/Loading.jsx';
-import { AutocompleteInput, Button } from '../../../components/index.js';
+import { AutocompleteInput, Button, TabButton } from '../../../components/index.js';
 import { toast } from 'react-toastify';
 
 const EDUCATION_DETAILS_LABELS = {
@@ -47,6 +48,7 @@ const educationDetailsItems = teacher => {
 function AdminTeachersView() {
     const [shownTeacher, setShownTeacher] = useState(null);
     const [showTeacherView, setShowTeacherView] = useState(false);
+    const [activeTab, setActiveTab] = useState('teachers');
     const [selectedRows, setSelectedRows] = useState([]);
     const [exportLoading, setExportLoading] = useState(false);
 
@@ -207,6 +209,18 @@ function AdminTeachersView() {
 
     return (
         <div className="AdminTeachersView">
+            <div className="AdminTeachersView__header">
+                <TabButton
+                    text="Преподаватели"
+                    isActive={activeTab === 'teachers'}
+                    onClick={() => setActiveTab('teachers')}
+                />
+                <TabButton
+                    text="Статьи"
+                    isActive={activeTab === 'articles'}
+                    onClick={() => setActiveTab('articles')}
+                />
+            </div>
             <div className="AdminTeachersView__search">
                 <AutocompleteInput
                     type="text"
@@ -235,6 +249,9 @@ function AdminTeachersView() {
                     <TeacherView teacher={shownTeacher} />
                 </div>
             )}
+            {activeTab === 'articles' && <ScientificActivity teacherId={shownTeacher?.id} />}
+            {activeTab === 'teachers' && (
+                <>
             {selectedRows.length > 0 && (
                 <div className="AdminTeachersView__btn-container">
                     <Button
@@ -263,6 +280,8 @@ function AdminTeachersView() {
                     />
                 )}
             </div>
+                </>
+            )}
 
             {openListModal && (
                 <div

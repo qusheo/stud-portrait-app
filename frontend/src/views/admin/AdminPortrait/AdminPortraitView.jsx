@@ -218,17 +218,14 @@ const TestResultsCard = ({ Results, activeTab }) => {
     const motivatorGroups = [
         {
             title: 'Мотиваторы',
-            emptyMessage: 'Нет данных о мотиваторах',
             items: []
         },
         {
             title: 'Непроявленные',
-            emptyMessage: 'Нет данных о непроявленных признаках',
             items: []
         },
         {
             title: 'Демотиваторы',
-            emptyMessage: 'Нет данных о демотиваторах',
             items: []
         }
     ];
@@ -275,15 +272,15 @@ const TestResultsCard = ({ Results, activeTab }) => {
         });
     }
 
-    // Сортировка по возрастанию.
+    // Сортировка по убыванию, у демотиваторов — по возрастанию.
     // Пустые значения располагаются в конце.
-    motivatorGroups.forEach(group => {
+    motivatorGroups.forEach((group, index) => {
         group.items.sort((a, b) => {
             if (a.value === null && b.value === null) return 0;
             if (a.value === null) return 1;
             if (b.value === null) return -1;
 
-            return a.value - b.value;
+            return index === 2 ? a.value - b.value : b.value - a.value;
         });
     });
 
@@ -437,58 +434,23 @@ const TestResultsCard = ({ Results, activeTab }) => {
                                         <h3 className="card-title">{group.title}</h3>
 
                                         {hasGroupData ? (
-                                            <Chart
-                                                options={{
-                                                    chart: {
-                                                        type: 'bar',
-                                                        toolbar: { show: false },
-                                                        fontFamily: 'inherit'
-                                                    },
-                                                    plotOptions: {
-                                                        bar: {
-                                                            horizontal: false,
-                                                            borderRadius: 4,
-                                                            columnWidth: '55%'
-                                                        }
-                                                    },
-                                                    dataLabels: {
-                                                        enabled: true,
-                                                        formatter: value => {
-                                                            return value === null || value === undefined ? '' : value;
-                                                        }
-                                                    },
-                                                    xaxis: {
-                                                        categories: group.items.map(item => item.name),
-                                                        labels: {
-                                                            rotate: -45,
-                                                            rotateAlways: true,
-                                                            trim: false,
-                                                            hideOverlappingLabels: false,
-                                                            style: {
-                                                                fontSize: '11px'
-                                                            }
-                                                        }
-                                                    },
-                                                    yaxis: {
-                                                        min: 0
-                                                    },
-                                                    colors: [index === 0 ? '#16a34a' : index === 1 ? '#eab308' : '#dc2626']
-                                                }}
-                                                series={[
-                                                    {
-                                                        name: 'Баллы',
-                                                        data: group.items.map(item => item.value)
-                                                    }
-                                                ]}
-                                                type="bar"
-                                                height={380}
-                                                width="100%"
-                                            />
+                                            <div className="motivator-chips">
+                                                {group.items
+                                                    .filter(item => item.value !== null)
+                                                    .map(item => (
+                                                        <span
+                                                            key={item.name}
+                                                            className={`motivator-chip motivator-chip--${
+                                                                index === 0 ? 'motivator' : index === 1 ? 'unexpressed' : 'demotivator'
+                                                            }`}
+                                                        >
+                                                            <span className="chip-name">{item.name}</span>
+                                                            <span className="chip-value">{item.value}</span>
+                                                        </span>
+                                                    ))}
+                                            </div>
                                         ) : (
-                                            <Empty
-                                                type="charts"
-                                                title={group.emptyMessage}
-                                            />
+                                            <span className="motivator-chips-empty">Отсутствуют</span>
                                         )}
                                     </div>
                                 );
@@ -721,7 +683,7 @@ function AdminPortraitView() {
     if (location.state?.teacherId) return <TeacherPortrait teacherId={location.state.teacherId} />;
     return (
         <div className="AdminPortraitView">
-            <h2>Цифровой портрет студента</h2>
+            <h2>Цифровой профиль студента</h2>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <StudentSearch
                     value={initialStudentId}
@@ -735,7 +697,7 @@ function AdminPortraitView() {
                     />
                 )}
             </div>
-            {loading && <Loading title="Загрузка портрета студента..." />}
+            {loading && <Loading title="Загрузка..." />}
 
             {!loading && studentPortrait && (
                 <div className="dashboard-container">
@@ -745,7 +707,7 @@ function AdminPortraitView() {
                         className="tabs-row"
                     >
                         <TabButton
-                            text="Мои данные"
+                            text="Общие данные"
                             onClick={() => setActiveTab('personal')}
                             isActive={activeTab === 'personal'}
                         />

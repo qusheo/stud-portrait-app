@@ -1,7 +1,4 @@
-import { useState } from 'react';
 import './TeacherView.scss';
-
-import ScientificActivity from '@components/science/ScientificActivity';
 
 const fields = [
     { key: 'name', label: 'Фио' },
@@ -22,7 +19,10 @@ function TeacherView({ teacher }) {
     const renderValue = (key, value) => {
         if (key === 'disciplines') {
             const disciplines = teacher.disciplinesList ?? value;
-            return Array.isArray(disciplines) ? disciplines.join(', ') : (disciplines ?? '—');
+
+            if (Array.isArray(disciplines)) return disciplines.length ? disciplines.join(', ') : '—';
+
+            return disciplines || '—';
         }
 
         if (key === 'experience') {
@@ -35,7 +35,7 @@ function TeacherView({ teacher }) {
             );
         }
 
-        return value ?? '—';
+        return value === null || value === undefined || value === '' ? '—' : value;
     };
 
     return (
@@ -50,10 +50,6 @@ function TeacherView({ teacher }) {
                         <div className="TeacherView__value">{renderValue(key, teacher[key])}</div>
                     </div>
                 ))}
-            </div>
-
-            <div className="TeacherView__science">
-                <ScientificActivity teacherId={teacher.id} />
             </div>
         </div>
     );

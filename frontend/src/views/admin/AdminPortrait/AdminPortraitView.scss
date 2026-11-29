@@ -32,8 +32,8 @@
     background: #fff;
     padding: 20px;
     border-radius: 12px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-    margin-bottom: 24px;
+    margin-bottom: 16px;
+    width: 400px;
 
     .search-label {
         font-weight: 500;
@@ -460,4 +460,44 @@
             }
         }
     }
+}
+.motivator-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.motivator-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 16px;
+    font-size: 13px;
+    font-weight: 600;
+
+    .chip-value {
+        font-weight: 700;
+    }
+
+    &--motivator {
+        background: #e8f7ee;
+        color: #15803d;
+    }
+
+    &--unexpressed {
+        background: #fdf6e0;
+        color: #a16207;
+    }
+
+    &--demotivator {
+        background: #fdeaea;
+        color: #b91c1c;
+    }
+}
+
+.motivator-chips-empty {
+    color: #6c757d;
+    font-size: 14px;
 }
