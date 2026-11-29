@@ -1,5 +1,7 @@
 from django.db import models
 from django.conf import settings
+from django.contrib.postgres.fields import ArrayField
+from django.utils import timezone
 
 class Academicperformances(models.Model):
     perf_id = models.AutoField(primary_key=True)
@@ -405,3 +407,46 @@ class CurriculumParseLog(models.Model):
  
     def __str__(self) -> str:
         return f"[{self.status}] {self.started_at:%Y-%m-%d %H:%M}"
+
+
+class ServiceLearningProject(models.Model):
+    """Социальный проект из каталога Добро.рф."""
+
+    id = models.BigIntegerField(primary_key=True)
+
+    title = models.TextField()
+    description = models.TextField(blank=True, null=True)
+    organization = models.TextField(blank=True, null=True)
+
+    published_at = models.DateField(blank=True, null=True)
+    period_start = models.DateField(blank=True, null=True)
+    period_end = models.DateField(blank=True, null=True)
+
+    target_audience = models.TextField(blank=True, null=True)
+    desired_product = models.TextField(blank=True, null=True)
+
+    categories = ArrayField(
+        models.TextField(),
+        default=list,
+        blank=True,
+    )
+
+    url = models.TextField(unique=True)
+
+    source = models.TextField(
+        default="https://sl.dobro.ru/catalog"
+    )
+
+    first_imported_at = models.DateTimeField(
+        default=timezone.now
+    )
+
+    last_imported_at = models.DateTimeField(
+        default=timezone.now
+    )
+
+    class Meta:
+        db_table = "service_learning_projects"
+
+    def __str__(self):
+        return self.title
