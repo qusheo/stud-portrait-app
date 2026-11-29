@@ -27,6 +27,30 @@ const apiFetch = (url, options = {}) => fetch(url, { credentials: 'include', ...
  * @property {number} [amount]
  */
 
+/**
+ * @typedef {Object} ProjectQuery
+ * @property {string} [q] Поиск по названию, описанию и организации.
+ * @property {number} [limit=50] Размер страницы от 1 до 200.
+ * @property {number} [offset=0] Смещение от начала списка.
+ */
+
+/**
+ * @typedef {Object} Project
+ * @property {number} id
+ * @property {string} title
+ * @property {string|null} description
+ * @property {string|null} organization
+ * @property {string|null} published_at
+ * @property {string|null} period_start
+ * @property {string} period_end
+ * @property {string|null} target_audience
+ * @property {string|null} desired_product
+ * @property {string[]} categories
+ * @property {string} url
+ */
+
+/** @typedef {{ok: true, data: Project[], total: number, limit: number, offset: number} | {ok: false, message: string}} ProjectsResponse */
+
 class Api {
 
     // Получение CSRF-токена для безопасных POST-запросов
@@ -762,6 +786,18 @@ async getCsrfToken() {
         const url = `${HOST}/portrait/gendox/geography-report/?year=${encodeURIComponent(year)}`;
         const promise = apiFetch(url);
         return promise;
+    }
+
+    /**
+     * @param {ProjectQuery} [query]
+     * @returns {Promise<Response>} Ответ с телом JSON в формате {@link ProjectsResponse}.
+     */
+    getProjects({ q = '', limit = 50, offset = 0 } = {}) {
+        const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+        if (q) {
+            params.set('q', q);
+        }
+        return fetch(`${HOST}/portrait/projects/?${params}`, { credentials: 'include' });
     }
 
     /* *** DUPLICATE ACCOUNTS *** */
