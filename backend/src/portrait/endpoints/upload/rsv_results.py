@@ -25,7 +25,14 @@ from ...models import (
 )
 from ..dataload import clean_value, parse_gender
 from ..helpers.common import ResponseError
-from .common import find_columns, iter_sheet_rows, normalize_header, open_workbook, parse_score
+from .common import (
+    find_columns,
+    find_columns_by_aliases,
+    iter_sheet_rows,
+    normalize_header,
+    open_workbook,
+    parse_score,
+)
 
 SHEETS = {
     "Связь ФИО и ID": {
@@ -114,33 +121,15 @@ def _courses_alias_queue() -> dict:
     return queue
 
 
-def _find_alias_columns(worksheet, queue, key_field="part_rsv_id", scan_rows=10, min_matches=5):
-    """Находит строку заголовков по очереди алиасов и маппит поля на колонки.
+def _find_wide_columns(worksheet, scan_rows=10):
+    """Находит строку заголовков широкого формата и маппит поля на колонки.
 
     Дублирующиеся заголовки (например «Саморазвитие» в компетенциях и
-    мотиваторах) распределяются по порядку следования полей в очереди.
+    мотиваторах) распределяются по порядку: компетенции, мотиваторы, ценности.
     """
-    for row in worksheet.iter_rows(min_row=1, max_row=scan_rows):
-        headers = [normalize_header(cell.value) for cell in row]
-        if sum(1 for header in headers if header in queue) < min_matches:
-            continue
-
-        remaining = {key: list(fields) for key, fields in queue.items()}
-        columns = {}
-        for index, header in enumerate(headers):
-            if header in remaining and remaining[header]:
-                columns[remaining[header].pop(0)] = index
-
-        if key_field in columns:
-            return row[0].row + 1, columns
-
-    return None
-
-
-def _find_wide_columns(worksheet, scan_rows=10):
-    """Находит строку заголовков широкого формата и маппит поля на колонки."""
-    return _find_alias_columns(
-        worksheet, _wide_alias_queue(), scan_rows=scan_rows
+    return find_columns_by_aliases(
+        worksheet, _wide_alias_queue(), "part_rsv_id",
+        scan_rows=scan_rows, min_matches=5, required=False,
     )
 
 
@@ -175,14 +164,9 @@ def parse_rsv_excel(excel_file) -> dict:
             continue
         worksheet = workbook[sheet_name]
         if sheet_name == "Образовательные курсы":
-            found = _find_alias_columns(
-                worksheet, _courses_alias_queue(), min_matches=2
+            start_row, columns = find_columns_by_aliases(
+                worksheet, _courses_alias_queue(), "part_rsv_id", min_matches=2
             )
-            if found is None:
-                raise ResponseError(
-                    "Не удалось найти строку заголовков в файле", status=400
-                )
-            start_row, columns = found
         else:
             start_row, columns = find_columns(worksheet, config["fields"])
         parsed[sheet_name] = list(

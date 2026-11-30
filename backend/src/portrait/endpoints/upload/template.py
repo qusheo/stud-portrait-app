@@ -10,7 +10,9 @@ from ...constants import (
     RsvMotivators as MOT,
     RsvValues as VAL,
 )
+from .grades import FIELD_LABELS as GRADES_LABELS
 from .grades import FIELDS as GRADES_FIELDS
+from .teachers import FIELD_LABELS as TEACHERS_LABELS
 from .teachers import FIELDS as TEACHERS_FIELDS
 
 # Заголовки блока участника широкого формата РСВ (см. алиасы в rsv_results).
@@ -68,8 +70,12 @@ def _rsv_template() -> BytesIO:
 
 TEMPLATES = {
     "rsv": _rsv_template,
-    "grades": lambda: _workbook_bytes([GRADES_FIELDS]),
-    "teachers": lambda: _workbook_bytes([TEACHERS_FIELDS]),
+    "grades": lambda: _workbook_bytes([
+        [GRADES_LABELS[field][0] for field in GRADES_FIELDS]
+    ]),
+    "teachers": lambda: _workbook_bytes([
+        [TEACHERS_LABELS[field][0] for field in TEACHERS_FIELDS]
+    ]),
 }
 
 

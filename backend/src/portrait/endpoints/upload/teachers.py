@@ -9,7 +9,12 @@ from ...models import (
     TeacherEducation,
 )
 from ..dataload import clean_value, parse_gender
-from .common import find_columns, iter_sheet_rows, open_workbook
+from .common import (
+    build_alias_queue,
+    find_columns_by_aliases,
+    iter_sheet_rows,
+    open_workbook,
+)
 
 FIELDS = [
     "name", "gender", "position", "institution",
@@ -18,7 +23,26 @@ FIELDS = [
     "professional_development", "professional_retraining",
 ]
 
+# Русские названия колонок для шаблона и разбора файлов.
+FIELD_LABELS = {
+    "name": ["ФИО"],
+    "gender": ["Пол"],
+    "position": ["Должность"],
+    "institution": ["Вуз"],
+    "academic_degree": ["Учёная степень"],
+    "academic_title": ["Учёное звание"],
+    "experience": ["Стаж"],
+    "disciplines": ["Дисциплины"],
+    "education_type": ["Вид образования"],
+    "direction": ["Направление"],
+    "qualification": ["Квалификация"],
+    "professional_development": ["Повышение квалификации"],
+    "professional_retraining": ["Профессиональная переподготовка"],
+}
+
 LIST_FIELDS = ("disciplines", "professional_development", "professional_retraining")
+
+_ALIAS_QUEUE = build_alias_queue(FIELD_LABELS)
 
 
 def _split_list(value) -> list:
@@ -34,7 +58,7 @@ def parse_teachers_excel(excel_file) -> dict:
     """Разбирает первый лист файла с преподавателями в список записей."""
     workbook = open_workbook(excel_file)
     worksheet = workbook[workbook.sheetnames[0]]
-    start_row, columns = find_columns(worksheet, FIELDS)
+    start_row, columns = find_columns_by_aliases(worksheet, _ALIAS_QUEUE, "name")
     return {
         "rows": list(iter_sheet_rows(worksheet, start_row, columns, "name"))
     }

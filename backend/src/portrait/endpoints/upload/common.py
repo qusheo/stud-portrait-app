@@ -49,6 +49,46 @@ def parse_score(value, value_type=int):
     return parsed if parsed is not None else 0
 
 
+def build_alias_queue(field_labels: dict) -> dict:
+    """Очередь {нормализованный заголовок: [поле]} из {поле: [русские названия]}.
+
+    Включает и английское имя поля для обратной совместимости.
+    """
+    queue = {}
+    for field, labels in field_labels.items():
+        queue.setdefault(normalize_header(field), []).append(field)
+        for label in labels:
+            queue.setdefault(normalize_header(label), []).append(field)
+    return queue
+
+
+def find_columns_by_aliases(
+    worksheet, queue, key_field, scan_rows=10, min_matches=2, required=True
+):
+    """Находит строку заголовков по очереди алиасов и маппит поля на колонки.
+
+    Дублирующиеся заголовки распределяются по порядку следования полей в очереди.
+    required=False → вернуть None вместо ошибки (для проб по листам).
+    """
+    for row in worksheet.iter_rows(min_row=1, max_row=scan_rows):
+        headers = [normalize_header(cell.value) for cell in row]
+        if sum(1 for header in headers if header in queue) < min_matches:
+            continue
+
+        remaining = {key: list(fields) for key, fields in queue.items()}
+        columns = {}
+        for index, header in enumerate(headers):
+            if header in remaining and remaining[header]:
+                columns[remaining[header].pop(0)] = index
+
+        if key_field in columns:
+            return row[0].row + 1, columns
+
+    if required:
+        raise ResponseError("Не удалось найти строку заголовков в файле", status=400)
+    return None
+
+
 def check_upload_permission(request):
     """Проверяет, что пользователь авторизован и имеет право canUploadData."""
     if not request.user.is_authenticated:

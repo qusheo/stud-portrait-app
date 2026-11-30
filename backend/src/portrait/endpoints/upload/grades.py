@@ -9,7 +9,13 @@ from ...models import (
     Studentmapping,
 )
 from ..dataload import clean_value
-from .common import find_columns, iter_sheet_rows, normalize_grade, open_workbook
+from .common import (
+    build_alias_queue,
+    find_columns_by_aliases,
+    iter_sheet_rows,
+    normalize_grade,
+    open_workbook,
+)
 
 FIELDS = [
     "student_name", "perf_year", "perf_discipline",
@@ -17,17 +23,35 @@ FIELDS = [
     "perf_first_retake", "perf_second_retake", "perf_grade_retake", "perf_final",
 ]
 
+# Русские названия колонок для шаблона и разбора файлов.
+FIELD_LABELS = {
+    "student_name": ["ФИО студента"],
+    "perf_year": ["Учебный год"],
+    "perf_discipline": ["Дисциплина"],
+    "perf_current": ["Текущая успеваемость"],
+    "perf_digital": ["Цифровая культура"],
+    "perf_main_attestation": ["Основная аттестация"],
+    "perf_first_retake": ["Первая пересдача"],
+    "perf_second_retake": ["Вторая пересдача"],
+    "perf_grade_retake": ["Пересдача на повышенную оценку"],
+    "perf_final": ["Итоговая оценка"],
+}
+
 GRADE_FIELDS = (
     "perf_main_attestation", "perf_first_retake",
     "perf_second_retake", "perf_grade_retake", "perf_final",
 )
+
+_ALIAS_QUEUE = build_alias_queue(FIELD_LABELS)
 
 
 def parse_grades_excel(excel_file) -> dict:
     """Разбирает первый лист файла с оценками в список записей."""
     workbook = open_workbook(excel_file)
     worksheet = workbook[workbook.sheetnames[0]]
-    start_row, columns = find_columns(worksheet, FIELDS)
+    start_row, columns = find_columns_by_aliases(
+        worksheet, _ALIAS_QUEUE, "student_name"
+    )
     return {
         "rows": list(iter_sheet_rows(worksheet, start_row, columns, "student_name"))
     }

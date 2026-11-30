@@ -280,6 +280,23 @@ class UploadGradesTests(BaseTestCase):
         )
         self.assertEqual(informatics.perf_main, "отл.")
 
+    def test_import_russian_headers(self):
+        excel = make_xlsx({
+            "Оценки": [
+                ["ФИО студента", "Учебный год", "Дисциплина", "Основная аттестация"],
+                ["Иванов Иван", "2024/2025", "Математика", "хор."],
+            ]
+        })
+
+        response = post_upload(self.client, excel, "grades")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["created"], 1)
+        performance = Academicperformances.objects.get(
+            perf_participant=self.participant, perf_discipline="Математика"
+        )
+        self.assertEqual(performance.perf_main, "хор.")
+
 
 class UploadTeachersTests(BaseTestCase):
     def setUp(self):
@@ -321,6 +338,27 @@ class UploadTeachersTests(BaseTestCase):
         self.assertEqual(education.education_type, "Высшее образование")
         self.assertEqual(education.direction, "Математика")
         self.assertEqual(education.qualification, "Математик")
+
+    def test_import_russian_headers(self):
+        excel = make_xlsx({
+            "Преподаватели": [
+                ["ФИО", "Пол", "Вуз", "Должность", "Дисциплины"],
+                ["Сидорова Мария", "Ж", "ТюмГУ", "Доцент", "Химия; Биология"],
+            ]
+        })
+
+        response = post_upload(self.client, excel, "teachers")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["created"], 1)
+        teacher = Teacher.objects.get(name="Сидорова Мария")
+        self.assertEqual(teacher.gender, "Ж")
+        self.assertEqual(teacher.position, "Доцент")
+        self.assertEqual(teacher.institution.inst_name, "ТюмГУ")
+        self.assertEqual(
+            [row.name for row in teacher.discipline_rows.all()],
+            ["Химия", "Биология"],
+        )
 
     def test_skips_rows_without_institution(self):
         excel = make_xlsx({
@@ -396,17 +434,20 @@ class UploadTemplateTests(BaseTestCase):
         response = self.client.get(reverse("upload_template"), {"type": "grades"})
         self.assertEqual(response.status_code, 200)
         rows = self.read_headers(response)
-        self.assertIn("student_name", rows[0])
-        self.assertIn("perf_main_attestation", rows[0])
+        self.assertIn("ФИО студента", rows[0])
+        self.assertIn("Основная аттестация", rows[0])
+        self.assertIn("Итоговая оценка", rows[0])
+        self.assertNotIn("student_name", rows[0])
 
     def test_teachers_template(self):
         self.client.force_login(create_account(username="tpl_teachers"))
         response = self.client.get(reverse("upload_template"), {"type": "teachers"})
         self.assertEqual(response.status_code, 200)
         rows = self.read_headers(response)
-        self.assertIn("name", rows[0])
-        self.assertIn("institution", rows[0])
-        self.assertIn("disciplines", rows[0])
+        self.assertIn("ФИО", rows[0])
+        self.assertIn("Вуз", rows[0])
+        self.assertIn("Дисциплины", rows[0])
+        self.assertNotIn("name", rows[0])
 
     def test_unknown_type(self):
         self.client.force_login(create_account(username="tpl_unknown"))
