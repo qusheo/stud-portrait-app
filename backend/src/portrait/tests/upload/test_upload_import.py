@@ -162,16 +162,16 @@ class UploadRsvTests(BaseTestCase):
 
         excel = make_xlsx({
             "Лист1": [
-                ["Данные об участнике", "", "", "", "", "", "", "Уровни проявленности компетенций", "Мотивационный профиль", "Ценностный профиль"],
+                ["Данные об участнике", "", "", "", "", "", "", "", "", "Уровни проявленности компетенций", "Мотивационный профиль", "Ценностный профиль"],
                 [
-                    "ID Корпоративный Email", "Подразделение", "Курс",
-                    "Уровень подготовки", "Специальность/направление",
-                    "ID участника проекта", "Лидерство", "Заработок", "Здоровый образ жизни",
+                    "ID участника проекта", "ID Корпоративный Email", "Вуз", "ЦК",
+                    "Пол", "Курс", "Уровень подготовки", "Специальность/направление",
+                    "Высокопотенциальный участник", "Лидерство", "Зарплата", "Здоровье",
                 ],
                 [
-                    "0000000001", "Школа", "Первый",
-                    "Бакалавриат", "44.04.01 Педагогическое образование",
-                    "555001", 500, 620, 700,
+                    "555001", "0000000001", "ТюмГУ", "ЦК ТюмГУ",
+                    "М", "Первый", "Бакалавриат", "44.04.01 Педагогическое образование",
+                    "да", 500, "620,5", "abc",
                 ],
             ]
         })
@@ -179,20 +179,59 @@ class UploadRsvTests(BaseTestCase):
         parsed = parse_rsv_excel(excel)
 
         self.assertIn("_wide", parsed)
-        stats = load_rsv_records(parsed, {"res_year": "2026/2027", "inst_name": "ТюмГУ", "center_name": "ЦК ТюмГУ"})
+        stats = load_rsv_records(parsed, {"res_year": "2026/2027"})
         self.assertEqual(stats["created"], 1)
         self.assertEqual(stats["participants_created"], 1)
 
         participant = Participants.objects.get(part_rsv_id="555001")
         self.assertEqual(participant.part_course_num, 1)
         self.assertEqual(participant.part_uni_id, "0000000001")
+        self.assertEqual(participant.part_gender, "1")
         result = Results.objects.get(res_participant=participant)
         self.assertEqual(result.res_year, "2026/2027")
         self.assertEqual(result.res_comp_leadership, 500)
-        self.assertEqual(float(result.res_mot_salary), 620.0)
-        self.assertEqual(result.res_val_health, 700)
+        # запятая как разделитель дробной части
+        self.assertEqual(float(result.res_mot_salary), 620.5)
+        # некорректное значение → 0
+        self.assertEqual(result.res_val_health, 0)
+        # пустая ячейка → 0
+        self.assertEqual(result.res_comp_planning, 0)
+        self.assertEqual(result.res_potential, "1")
         self.assertEqual(result.res_institution.inst_name, "ТюмГУ")
         self.assertEqual(result.res_center.center_name, "ЦК ТюмГУ")
+
+    def test_wide_sheet_with_courses_sheet(self):
+        from portrait.endpoints.upload.rsv_results import load_rsv_records, parse_rsv_excel
+        from portrait.models import Courseresults
+
+        excel = make_xlsx({
+            "РСВ": [
+                [
+                    "ID участника проекта", "Вуз", "Курс",
+                    "Лидерство", "Зарплата", "Здоровье",
+                ],
+                ["555002", "ТюмГУ", 2, 500, 600, 700],
+            ],
+            "Образовательные курсы": [
+                [
+                    "ID участника проекта", "Лидерство:основы",
+                    "Трендвотчинг: работа с трендами",
+                ],
+                ["555002", 1, "0,5"],
+            ],
+        })
+        excel.seek(0)
+        parsed = parse_rsv_excel(excel)
+
+        self.assertIn("_wide", parsed)
+        self.assertIn("Образовательные курсы", parsed)
+        stats = load_rsv_records(parsed, {"res_year": "2026/2027"})
+        self.assertEqual(stats["created"], 2)  # результат + курсы
+
+        participant = Participants.objects.get(part_rsv_id="555002")
+        courses = Courseresults.objects.get(course_participant=participant)
+        self.assertEqual(float(courses.course_leadership), 1.0)
+        self.assertEqual(float(courses.course_trendwatching), 0.5)
 
 
 class UploadGradesTests(BaseTestCase):
@@ -212,7 +251,8 @@ class UploadGradesTests(BaseTestCase):
                     "Perf Main Attestation", "perf_current",
                 ],
                 ["Иванов Иван", "2024/2025", "Математика", "отл.", 4.7],
-                ["Иванов Иван", "2024/2025", "Физика", "4", None],
+                ["Иванов Иван", "2024/2025", "Физика", "4,0", None],
+                ["Иванов Иван", "2024/2025", "Информатика", 5, None],
                 ["Нет Такого", "2024/2025", "Химия", "5", 5.0],
             ]
         })
@@ -221,7 +261,7 @@ class UploadGradesTests(BaseTestCase):
 
         self.assertEqual(response.status_code, 200)
         payload = response.json()
-        self.assertEqual(payload["created"], 2)
+        self.assertEqual(payload["created"], 3)
         self.assertEqual(payload["skipped"], 1)
 
         performance = Academicperformances.objects.get(
@@ -229,6 +269,16 @@ class UploadGradesTests(BaseTestCase):
         )
         self.assertEqual(performance.perf_main, "отл.")
         self.assertEqual(float(performance.perf_current), 4.7)
+
+        # оценка текстом с запятой и числовой ячейкой → канонический текст
+        physics = Academicperformances.objects.get(
+            perf_participant=self.participant, perf_discipline="Физика"
+        )
+        self.assertEqual(physics.perf_main, "хор.")
+        informatics = Academicperformances.objects.get(
+            perf_participant=self.participant, perf_discipline="Информатика"
+        )
+        self.assertEqual(informatics.perf_main, "отл.")
 
 
 class UploadTeachersTests(BaseTestCase):
@@ -317,13 +367,29 @@ class UploadTemplateTests(BaseTestCase):
         self.assertTrue(response.content.startswith(b"PK"))
         self.assertIn("template_rsv.xlsx", response["Content-Disposition"])
 
+        workbook = openpyxl.load_workbook(BytesIO(response.content))
+        self.assertIn("Образовательные курсы", workbook.sheetnames)
+
         rows = self.read_headers(response)
         self.assertEqual(rows[0][0], "Данные об участнике")
         headers = rows[1]
         self.assertIn("ID участника проекта", headers)
+        self.assertIn("Вуз", headers)
+        self.assertIn("ЦК", headers)
+        self.assertIn("Пол", headers)
+        self.assertIn("Высокопотенциальный участник", headers)
+        self.assertNotIn("Подразделение", headers)
+        # названия показателей — как на фронте (constants)
         self.assertIn("Лидерство", headers)
-        self.assertIn("Заработок", headers)
-        self.assertIn("Здоровый образ жизни", headers)
+        self.assertIn("Зарплата", headers)
+        self.assertIn("Здоровье", headers)
+        self.assertIn("Соблюдение правил", headers)
+
+        courses = workbook["Образовательные курсы"]
+        course_headers = [cell.value for cell in courses[1]]
+        self.assertEqual(course_headers[0], "ID участника проекта")
+        self.assertIn("Лидерство:основы", course_headers)
+        self.assertIn("Трендвотчинг: работа с трендами", course_headers)
 
     def test_grades_template(self):
         self.client.force_login(create_account(username="tpl_grades"))

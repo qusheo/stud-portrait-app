@@ -25,7 +25,7 @@ from ...models import (
 )
 from ..dataload import clean_value, parse_gender
 from ..helpers.common import ResponseError
-from .common import find_columns, iter_sheet_rows, normalize_header, open_workbook
+from .common import find_columns, iter_sheet_rows, normalize_header, open_workbook, parse_score
 
 SHEETS = {
     "Связь ФИО и ID": {
@@ -70,10 +70,14 @@ _WIDE_EXTRA_ALIASES = {
 _WIDE_PARTICIPANT_ALIASES = {
     "id_участника_проекта": "part_rsv_id",
     "id_корпоративный_email": "uni_id",
+    "вуз": "inst_name",
+    "цк": "center_name",
+    "пол": "part_gender",
     "курс": "course",
     "уровень_подготовки": "edu_level_name",
     "форма_обучения": "form_name",
     "специальность/направление": "spec_name",
+    "высокопотенциальный_участник": "res_high_potential",
 }
 
 _COURSE_NAMES = {
@@ -101,17 +105,24 @@ def _wide_alias_queue() -> dict:
     return queue
 
 
-def _find_wide_columns(worksheet, scan_rows=10):
-    """Находит строку заголовков широкого формата и маппит поля на колонки.
+def _courses_alias_queue() -> dict:
+    """Очередь полей листа курсов: русские и английские заголовки."""
+    queue = {"part_rsv_id": ["part_rsv_id"], "id_участника_проекта": ["part_rsv_id"]}
+    for field in CUR.list:
+        queue.setdefault(normalize_header(CUR.names[field]), []).append(field)
+        queue.setdefault(normalize_header(field), []).append(field)
+    return queue
+
+
+def _find_alias_columns(worksheet, queue, key_field="part_rsv_id", scan_rows=10, min_matches=5):
+    """Находит строку заголовков по очереди алиасов и маппит поля на колонки.
 
     Дублирующиеся заголовки (например «Саморазвитие» в компетенциях и
-    мотиваторах) распределяются по порядку: компетенции, мотиваторы, ценности.
+    мотиваторах) распределяются по порядку следования полей в очереди.
     """
-    queue = _wide_alias_queue()
-
     for row in worksheet.iter_rows(min_row=1, max_row=scan_rows):
         headers = [normalize_header(cell.value) for cell in row]
-        if sum(1 for header in headers if header in queue) < 5:
+        if sum(1 for header in headers if header in queue) < min_matches:
             continue
 
         remaining = {key: list(fields) for key, fields in queue.items()}
@@ -120,10 +131,17 @@ def _find_wide_columns(worksheet, scan_rows=10):
             if header in remaining and remaining[header]:
                 columns[remaining[header].pop(0)] = index
 
-        if "part_rsv_id" in columns:
+        if key_field in columns:
             return row[0].row + 1, columns
 
     return None
+
+
+def _find_wide_columns(worksheet, scan_rows=10):
+    """Находит строку заголовков широкого формата и маппит поля на колонки."""
+    return _find_alias_columns(
+        worksheet, _wide_alias_queue(), scan_rows=scan_rows
+    )
 
 
 def _parse_course(value):
@@ -143,10 +161,11 @@ def _current_academic_year() -> str:
 
 
 def parse_rsv_excel(excel_file) -> dict:
-    """Разбирает мультисheet-файл РСВ в словарь лист → список записей.
+    """Разбирает файл РСВ в словарь лист → список записей.
 
-    Если знакомых листов нет, пробует широкий однолистовый формат
-    (русские заголовки показателей, колонка «ID участника проекта»).
+    Поддерживает мультисheet-формат (листы из SHEETS), широкий однолистовый
+    формат (русские заголовки показателей, колонка «ID участника проекта»)
+    и их комбинацию: широкий лист + лист «Образовательные курсы».
     """
     workbook = open_workbook(excel_file)
     parsed = {}
@@ -155,20 +174,36 @@ def parse_rsv_excel(excel_file) -> dict:
         if sheet_name not in workbook.sheetnames:
             continue
         worksheet = workbook[sheet_name]
-        start_row, columns = find_columns(worksheet, config["fields"])
+        if sheet_name == "Образовательные курсы":
+            found = _find_alias_columns(
+                worksheet, _courses_alias_queue(), min_matches=2
+            )
+            if found is None:
+                raise ResponseError(
+                    "Не удалось найти строку заголовков в файле", status=400
+                )
+            start_row, columns = found
+        else:
+            start_row, columns = find_columns(worksheet, config["fields"])
         parsed[sheet_name] = list(
             iter_sheet_rows(worksheet, start_row, columns, config["key"])
         )
 
-    if parsed:
-        return parsed
+    for worksheet in workbook.worksheets:
+        if worksheet.title in SHEETS:
+            continue
+        found = _find_wide_columns(worksheet)
+        if found is None:
+            continue
+        start_row, columns = found
+        parsed["_wide"] = list(
+            iter_sheet_rows(worksheet, start_row, columns, "part_rsv_id")
+        )
+        break
 
-    worksheet = workbook[workbook.sheetnames[0]]
-    found = _find_wide_columns(worksheet)
-    if found is None:
+    if not parsed:
         raise ResponseError("Не удалось найти строку заголовков в файле", status=400)
-    start_row, columns = found
-    return {"_wide": list(iter_sheet_rows(worksheet, start_row, columns, "part_rsv_id"))}
+    return parsed
 
 
 def load_rsv_records(parsed: dict, context: dict | None = None) -> dict:
@@ -257,12 +292,9 @@ def load_rsv_records(parsed: dict, context: dict | None = None) -> dict:
             )
 
             comp_updates = {
-                comp: value
-                for comp in COMP.list
-                if (value := clean_value(record.get(comp), int)) is not None
+                comp: parse_score(record.get(comp), int) for comp in COMP.list
             }
-            if comp_updates:
-                Results.objects.filter(pk=result.pk).update(**comp_updates)
+            Results.objects.filter(pk=result.pk).update(**comp_updates)
 
             counters["created" if created_res else "updated"] += 1
 
@@ -306,17 +338,26 @@ def _update_score_fields(record: dict, fields, value_type) -> int:
         return 0
 
     updates = {
-        field: value
-        for field in fields
-        if (value := clean_value(record.get(field), value_type)) is not None
+        field: parse_score(record.get(field), value_type) for field in fields
     }
-    if not updates:
-        return 0
 
     return Results.objects.filter(
         res_participant=participant,
         res_year=clean_value(record.get("res_year")),
     ).update(**updates)
+
+
+def _parse_flag(value) -> int | None:
+    """Флаг «да/нет» из ячейки: 1/0, да/нет, yes/no → int."""
+    text = clean_value(value)
+    if text is None:
+        return None
+    text = str(text).strip().lower()
+    if text in ("1", "да", "yes", "true"):
+        return 1
+    if text in ("0", "нет", "no", "false"):
+        return 0
+    return None
 
 
 def _load_wide_record(record: dict, context: dict, counters: dict) -> None:
@@ -327,24 +368,33 @@ def _load_wide_record(record: dict, context: dict, counters: dict) -> None:
 
     course = _parse_course(record.get("course"))
     uni_id = clean_value(record.get("uni_id"))
+    gender = parse_gender(record.get("part_gender"))
     participant, created = Participants.objects.get_or_create(
         part_rsv_id=str(rsv),
-        defaults={"part_course_num": course, "part_uni_id": uni_id},
+        defaults={
+            "part_course_num": course,
+            "part_uni_id": uni_id,
+            "part_gender": gender,
+        },
     )
     participant_updates = {}
     if course is not None and participant.part_course_num != course:
         participant_updates["part_course_num"] = course
     if uni_id is not None and participant.part_uni_id != uni_id:
         participant_updates["part_uni_id"] = uni_id
+    if gender is not None and participant.part_gender != str(gender):
+        participant_updates["part_gender"] = gender
     if participant_updates:
         Participants.objects.filter(pk=participant.pk).update(**participant_updates)
     counters["participants_created" if created else "participants_updated"] += 1
 
     institution = None
-    if inst_name := clean_value(context.get("inst_name")):
+    inst_name = clean_value(record.get("inst_name")) or clean_value(context.get("inst_name"))
+    if inst_name:
         institution, _ = Institutions.objects.get_or_create(inst_name=inst_name)
     center = None
-    if center_name := clean_value(context.get("center_name")):
+    center_name = clean_value(record.get("center_name")) or clean_value(context.get("center_name"))
+    if center_name:
         center, _ = Competencecenters.objects.get_or_create(center_name=center_name)
     edu_level = None
     if level_name := clean_value(record.get("edu_level_name")):
@@ -366,20 +416,17 @@ def _load_wide_record(record: dict, context: dict, counters: dict) -> None:
             tRES.EDU_FORM: edu_form,
             tRES.EDU_SPEC: edu_specialty,
             tRES.COURSE_NUM: course,
+            tRES.POTENTIAL: _parse_flag(record.get("res_high_potential")),
         },
     )
 
     score_updates = {}
     for comp in COMP.list:
-        if (value := clean_value(record.get(comp), int)) is not None:
-            score_updates[comp] = value
+        score_updates[comp] = parse_score(record.get(comp), int)
     for mot in MOT.list:
-        if (value := clean_value(record.get(mot), float)) is not None:
-            score_updates[mot] = value
+        score_updates[mot] = parse_score(record.get(mot), float)
     for val in VAL.list:
-        if (value := clean_value(record.get(val), int)) is not None:
-            score_updates[val] = value
-    if score_updates:
-        Results.objects.filter(pk=result.pk).update(**score_updates)
+        score_updates[val] = parse_score(record.get(val), int)
+    Results.objects.filter(pk=result.pk).update(**score_updates)
 
     counters["created" if created_res else "updated"] += 1

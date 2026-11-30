@@ -4,35 +4,31 @@ from io import BytesIO
 
 import openpyxl
 
-from ...constants import RsvCompetencies as COMP, RsvMotivators as MOT, RsvValues as VAL
+from ...constants import (
+    RsvCompetencies as COMP,
+    RsvCourses as CUR,
+    RsvMotivators as MOT,
+    RsvValues as VAL,
+)
 from .grades import FIELDS as GRADES_FIELDS
 from .teachers import FIELDS as TEACHERS_FIELDS
 
-# Заголовки широкого формата РСВ в стиле выгрузки КЦП (см. алиасы в rsv_results).
-_WIDE_COMP_HEADERS = [
-    "Анализ информации", "Планирование", "Ориентация на результат",
-    "Стрессоустойчивость", "Партнерство", "Следование правилам",
-    "Саморазвитие", "Лидерство", "Эмоциональный интеллект",
-    "Клиентоориентированность", "Коммуникация", "Пассивный словарный запас",
-]
-
-_WIDE_MOT_HEADERS = [
-    "Автономия", "Альтруизм", "Вызов", "Заработок", "Карьера",
-    "Креативность", "Отношения", "Признание", "Принадлежность",
-    "Саморазвитие", "Смысл", "Сотрудничество", "Стабильность",
-    "Традиция", "Управление", "Условия труда",
-]
-
-_WIDE_VAL_HEADERS = [
-    "Гуманизм", "Здоровый образ жизни", "Патриотизм",
-    "Семейные ценности", "Сохранение природы", "Честность и справедливость",
-]
-
+# Заголовки блока участника широкого формата РСВ (см. алиасы в rsv_results).
 _WIDE_PARTICIPANT_HEADERS = [
-    "ID Корпоративный Email", "Подразделение", "Курс",
-    "Уровень подготовки", "Форма обучения",
-    "Специальность/направление", "ID участника проекта",
+    "ID участника проекта", "ID Корпоративный Email", "Вуз", "ЦК", "Пол",
+    "Курс", "Уровень подготовки", "Форма обучения", "Специальность/направление",
+    "Высокопотенциальный участник",
 ]
+
+_WIDE_MAIN_SHEET = "РСВ"
+_WIDE_COURSES_SHEET = "Образовательные курсы"
+
+
+def _save_workbook(workbook) -> BytesIO:
+    buffer = BytesIO()
+    workbook.save(buffer)
+    buffer.seek(0)
+    return buffer
 
 
 def _workbook_bytes(rows) -> BytesIO:
@@ -40,29 +36,34 @@ def _workbook_bytes(rows) -> BytesIO:
     worksheet = workbook.active
     for row in rows:
         worksheet.append(row)
-    buffer = BytesIO()
-    workbook.save(buffer)
-    buffer.seek(0)
-    return buffer
+    return _save_workbook(workbook)
 
 
 def _rsv_template() -> BytesIO:
     participants_count = len(_WIDE_PARTICIPANT_HEADERS)
-    comp_count = len(_WIDE_COMP_HEADERS)
-    mot_count = len(_WIDE_MOT_HEADERS)
-    val_count = len(_WIDE_VAL_HEADERS)
+    comp_headers = [COMP.names[field] for field in COMP.list]
+    mot_headers = [MOT.names[field] for field in MOT.list]
+    val_headers = [VAL.names[field] for field in VAL.list]
 
-    group_row = (
+    workbook = openpyxl.Workbook()
+    worksheet = workbook.active
+    worksheet.title = _WIDE_MAIN_SHEET
+    worksheet.append(
         ["Данные об участнике"] + [""] * (participants_count - 1)
-        + ["Уровни проявленности компетенций"] + [""] * (comp_count - 1)
-        + ["Мотивационный профиль"] + [""] * (mot_count - 1)
-        + ["Ценностный профиль"] + [""] * (val_count - 1)
+        + ["Уровни проявленности компетенций"] + [""] * (len(comp_headers) - 1)
+        + ["Мотивационный профиль"] + [""] * (len(mot_headers) - 1)
+        + ["Ценностный профиль"] + [""] * (len(val_headers) - 1)
     )
-    header_row = (
-        _WIDE_PARTICIPANT_HEADERS + _WIDE_COMP_HEADERS
-        + _WIDE_MOT_HEADERS + _WIDE_VAL_HEADERS
+    worksheet.append(
+        _WIDE_PARTICIPANT_HEADERS + comp_headers + mot_headers + val_headers
     )
-    return _workbook_bytes([group_row, header_row])
+
+    courses = workbook.create_sheet(_WIDE_COURSES_SHEET)
+    courses.append(
+        ["ID участника проекта"] + [CUR.names[field] for field in CUR.list]
+    )
+
+    return _save_workbook(workbook)
 
 
 TEMPLATES = {

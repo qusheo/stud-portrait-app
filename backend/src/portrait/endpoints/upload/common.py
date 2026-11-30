@@ -30,7 +30,23 @@ def normalize_grade(value) -> str | None:
     text = clean_value(value)
     if text is None:
         return None
-    return GRADE_TEXT_MAP.get(str(text).strip().lower())
+    key = str(text).strip().lower()
+    if key in GRADE_TEXT_MAP:
+        return GRADE_TEXT_MAP[key]
+    # Числовые ячейки Excel приходят как 5.0 или '5,0' — приводим к ключу '5'
+    number = clean_value(value, float)
+    if number is not None and float(number).is_integer():
+        return GRADE_TEXT_MAP.get(str(int(number)))
+    return None
+
+
+def parse_score(value, value_type=int):
+    """Балл показателя РСВ: пустое или некорректное значение → 0.
+
+    Разделитель дробной части — точка или запятая (см. clean_value).
+    """
+    parsed = clean_value(value, value_type)
+    return parsed if parsed is not None else 0
 
 
 def check_upload_permission(request):
