@@ -1,12 +1,14 @@
 .UploadView {
     padding: 24px;
 	.download-template {
+        width: 140px;
 		margin: 8px;
-		font-weight: 340;
+		font-weight: 500;
 		font-size: 14px;
 		color: #04160a;
 		cursor: pointer;
-		:hover{
+		&:hover{
+            font-size: 15px;
 			color: #1d7a3e;
 			font-weight: 600;
 		}
