@@ -14,6 +14,7 @@ from .endpoints import (
 from .endpoints.entities import students
 from .endpoints import student_interests
 from .endpoints.entities import teachers
+from .endpoints import projects
 from .endpoints.matchingService import matching
 from .endpoints.parsers import curriculum_end
 from .endpoints.selectionService import student_selection
@@ -106,7 +107,12 @@ urlpatterns = [
     path('competency-trend-by-year/',      stat.get_competency_trend_by_year,      name='competency_trend_by_year'),
     path('top-correlations/', stat.get_top_correlations, name='top_correlations'),
     path('competency-segmentation/', stat.get_competency_segmentation, name='competency_segmentation'),
-
+    # Социальные проекты Добро.рф
+    path(
+        "projects/",
+        projects.get_projects,
+        name="dobro_projects",
+    ),
     # teachers
     path('science/statistics/', science.statistics, name='science_statistics'),
     path('teachers/scientific-activity/', teachers.scientific_activity, name='teacher_scientific_activity'),

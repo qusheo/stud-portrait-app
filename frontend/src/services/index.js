@@ -5,3 +5,4 @@ export { default as MatchingService } from './MatchingService';
 export { default as RsvResultsUploadService } from './RsvResultsUploadService';
 export { default as GradesUploadService } from './GradesUploadService';
 export { default as TeachersUploadService } from './TeachersUploadService';
+export { default as ProjectService } from './ProjectService';
