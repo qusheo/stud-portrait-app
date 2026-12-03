@@ -9,7 +9,7 @@ from portrait.endpoints.selectionService.student_selection import (
     find_students_by_requirements,
     parse_requirements,
 )
-from portrait.models import Participants, Results
+from portrait.models import Institutions, Participants, Results
 
 from ..base import BaseTestCase, authorized_client
 
@@ -110,6 +110,32 @@ class FindStudentsByRequirementsTests(BaseTestCase):
     def test_course_filter(self):
         response = self.post({"courses": [1]})
         self.assertEqual(response.json()["data"]["total"], 0)
+
+    def test_institution_filter(self):
+        target = Institutions.objects.create(inst_name="Тестовый университет")
+        other = Institutions.objects.create(inst_name="Другой университет")
+
+        inside = Participants.objects.create(part_rsv_id="SELINST1")
+        Results.objects.create(
+            res_participant=inside, res_year="2024/2025", res_course=2,
+            res_institution=target,
+        )
+        outside = Participants.objects.create(part_rsv_id="SELINST2")
+        Results.objects.create(
+            res_participant=outside, res_year="2024/2025", res_course=2,
+            res_institution=other,
+        )
+
+        response = self.post({"institution": target.inst_id})
+        data = response.json()["data"]
+
+        self.assertEqual(data["total"], 1)
+        self.assertEqual(data["students"][0]["studentId"], inside.part_id)
+
+    def test_invalid_institution(self):
+        for value in ("", "Тестовый университет", "123", 0, -1, True):
+            response = self.post({"institution": value})
+            self.assertEqual(response.status_code, 400, msg=value)
 
     def test_invalid_limit(self):
         for limit in (0, 101):

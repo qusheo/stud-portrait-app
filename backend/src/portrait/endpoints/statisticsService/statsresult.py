@@ -435,9 +435,9 @@ def get_motivator_statistics(request):
 
         # Применяем фильтры
         if institute_id:
-            queryset = queryset.filter(res_institution__inst_id=institute_id)
+            queryset = queryset.filter(res_institution_id=institute_id)
         if specialty_id:
-            queryset = queryset.filter(res_edu_specialty__spec_id=specialty_id)
+            queryset = queryset.filter(res_edu_specialty_id=specialty_id)
         if year:
             queryset = queryset.filter(res_year=year)
 
@@ -445,7 +445,7 @@ def get_motivator_statistics(request):
         if group_by == 'specialty':
             # Группировка по направлениям подготовки
             results = []
-            specialties = EducationSpecialties.objects.all()
+            specialties = Specialties.objects.all()
             
             for specialty in specialties:
                 specialty_results = queryset.filter(res_edu_specialty=specialty)
@@ -474,8 +474,8 @@ def get_motivator_statistics(request):
                     }
                 
                 results.append({
-                    'id': specialty.edu_spec_id,
-                    'name': specialty.edu_spec_name,
+                    'id': specialty.spec_id,
+                    'name': specialty.spec_name,
                     'total_students': total_count,
                     'motivators': motivator_stats
                 })
@@ -528,12 +528,12 @@ def get_motivator_statistics(request):
         elif group_by == 'specialty_course':
             # Группировка по направлениям и курсам
             results = []
-            specialties = EducationSpecialties.objects.all()
+            specialties = Specialties.objects.all()
             
             for specialty in specialties:
                 specialty_data = {
-                    'id': specialty.edu_spec_id,
-                    'name': specialty.edu_spec_name,
+                    'id': specialty.spec_id,
+                    'name': specialty.spec_name,
                     'courses': []
                 }
                 

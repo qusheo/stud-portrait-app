@@ -22,7 +22,7 @@ vi.mock('react-select', () => ({
             aria-label={name}
             value={value?.value ?? ''}
             disabled={isLoading}
-            onChange={e => onChange(options.find(o => o.value === e.target.value) ?? null)}
+            onChange={e => onChange(options.find(o => String(o.value) === e.target.value) ?? null)}
         >
             <option value="">{placeholder}</option>
             {options.map(o => (
@@ -50,10 +50,10 @@ vi.mock('@ui/Button', () => ({
 
 const allOptions = {
     institutes: [
-        { value: 'uni-1', label: 'ВУЗ 1' },
-        { value: 'uni-2', label: 'ВУЗ 2' }
+        { value: 1, label: 'ВУЗ 1' },
+        { value: 2, label: 'ВУЗ 2' }
     ],
-    specialties: [{ value: 'spec-1', label: 'Направление 1' }],
+    specialties: [{ value: 11, label: 'Направление 1' }],
     years: [{ value: '2023/2024', label: '2023/2024' }]
 };
 const emptyFilters = { institute: '', specialty: '', year: '' };
@@ -92,8 +92,8 @@ describe('FilterHeader', () => {
             />
         );
         await screen.findByRole('option', { name: 'ВУЗ 1' });
-        fireEvent.change(screen.getByRole('combobox', { name: 'institute' }), { target: { value: 'uni-1' } });
-        expect(onFilterChange).toHaveBeenCalledWith('institute', 'uni-1');
+        fireEvent.change(screen.getByRole('combobox', { name: 'institute' }), { target: { value: 1 } });
+        expect(onFilterChange).toHaveBeenCalledWith('institute', 1);
         fireEvent.change(screen.getByRole('combobox', { name: 'institute' }), { target: { value: '' } });
         expect(onFilterChange).toHaveBeenCalledWith('institute', '');
     });
@@ -109,12 +109,12 @@ describe('FilterHeader', () => {
         );
 
         await screen.findByRole('option', { name: 'Направление 1' });
-        fireEvent.change(screen.getByRole('combobox', { name: 'specialty' }), { target: { value: 'spec-1' } });
+        fireEvent.change(screen.getByRole('combobox', { name: 'specialty' }), { target: { value: 11 } });
         fireEvent.change(screen.getByRole('combobox', { name: 'year' }), { target: { value: '2023/2024' } });
         fireEvent.change(screen.getByRole('combobox', { name: 'specialty' }), { target: { value: '' } });
         fireEvent.change(screen.getByRole('combobox', { name: 'year' }), { target: { value: '' } });
 
-        expect(onFilterChange).toHaveBeenNthCalledWith(1, 'specialty', 'spec-1');
+        expect(onFilterChange).toHaveBeenNthCalledWith(1, 'specialty', 11);
         expect(onFilterChange).toHaveBeenNthCalledWith(2, 'year', '2023/2024');
         expect(onFilterChange).toHaveBeenNthCalledWith(3, 'specialty', '');
         expect(onFilterChange).toHaveBeenNthCalledWith(4, 'year', '');
@@ -122,16 +122,16 @@ describe('FilterHeader', () => {
 
     it('загружает направления для выбранного ВУЗа', async () => {
         getFilterOptions.mockImplementation(async institute => ({
-            data: institute ? { specialties: [{ value: 'spec-2', label: 'Направление 2' }] } : allOptions
+            data: institute ? { specialties: [{ value: 12, label: 'Направление 2' }] } : allOptions
         }));
         renderWithQueryClient(
             <FilterHeader
-                filters={{ ...emptyFilters, institute: 'uni-1' }}
+                filters={{ ...emptyFilters, institute: 1 }}
                 onFilterChange={vi.fn()}
                 onResetFilters={vi.fn()}
             />
         );
-        await waitFor(() => expect(getFilterOptions).toHaveBeenCalledWith('uni-1'));
+        await waitFor(() => expect(getFilterOptions).toHaveBeenCalledWith(1));
         expect(await screen.findByRole('option', { name: 'Направление 2' })).toBeInTheDocument();
     });
 
@@ -139,47 +139,43 @@ describe('FilterHeader', () => {
         getFilterOptions.mockImplementation(async institute => ({
             data: institute
                 ? {
-                      specialties: [
-                          { value: `spec-${institute.slice(-1)}`, label: `Направление ${institute.slice(-1)}` }
-                      ]
+                      specialties: [{ value: 10 + institute, label: `Направление ${institute}` }]
                   }
                 : allOptions
         }));
         const onFilterChange = vi.fn();
         const { rerender } = renderWithQueryClient(
             <FilterHeader
-                filters={{ ...emptyFilters, institute: 'uni-1' }}
+                filters={{ ...emptyFilters, institute: 1 }}
                 onFilterChange={onFilterChange}
                 onResetFilters={vi.fn()}
             />
         );
 
         await screen.findByRole('option', { name: 'Направление 1' });
-        fireEvent.change(screen.getByRole('combobox', { name: 'institute' }), { target: { value: 'uni-2' } });
-        expect(onFilterChange).toHaveBeenCalledWith('institute', 'uni-2');
+        fireEvent.change(screen.getByRole('combobox', { name: 'institute' }), { target: { value: 2 } });
+        expect(onFilterChange).toHaveBeenCalledWith('institute', 2);
 
         rerender(
             <FilterHeader
-                filters={{ ...emptyFilters, institute: 'uni-2' }}
+                filters={{ ...emptyFilters, institute: 2 }}
                 onFilterChange={onFilterChange}
                 onResetFilters={vi.fn()}
             />
         );
 
         expect(await screen.findByRole('option', { name: 'Направление 2' })).toBeInTheDocument();
-        expect(getFilterOptions).toHaveBeenCalledWith('uni-2');
+        expect(getFilterOptions).toHaveBeenCalledWith(2);
     });
 
     it('сохраняет выбранную специальность, если она есть в загруженных вариантах ВУЗа', async () => {
         getFilterOptions.mockImplementation(async institute => ({
-            data: institute
-                ? { specialties: [{ value: 'spec-1', label: 'Направление 1' }] }
-                : allOptions
+            data: institute ? { specialties: [{ value: 11, label: 'Направление 1' }] } : allOptions
         }));
         const onFilterChange = vi.fn();
         renderWithQueryClient(
             <FilterHeader
-                filters={{ institute: 'uni-1', specialty: 'spec-1', year: '' }}
+                filters={{ institute: 1, specialty: 11, year: '' }}
                 onFilterChange={onFilterChange}
                 onResetFilters={vi.fn()}
             />
@@ -187,7 +183,7 @@ describe('FilterHeader', () => {
 
         await screen.findByRole('option', { name: 'Направление 1' });
 
-        expect(screen.getByRole('combobox', { name: 'specialty' })).toHaveValue('spec-1');
+        expect(screen.getByRole('combobox', { name: 'specialty' })).toHaveValue('11');
         expect(onFilterChange).not.toHaveBeenCalledWith('specialty', '');
     });
 
@@ -196,7 +192,7 @@ describe('FilterHeader', () => {
         const onFilterChange = vi.fn();
         renderWithQueryClient(
             <FilterHeader
-                filters={{ institute: 'uni-2', specialty: 'spec-1', year: '' }}
+                filters={{ institute: 2, specialty: 11, year: '' }}
                 onFilterChange={onFilterChange}
                 onResetFilters={vi.fn()}
             />
@@ -208,7 +204,7 @@ describe('FilterHeader', () => {
         const onResetFilters = vi.fn();
         const { rerender } = renderWithQueryClient(
             <FilterHeader
-                filters={{ ...emptyFilters, institute: 'uni-1' }}
+                filters={{ ...emptyFilters, institute: 1 }}
                 onFilterChange={vi.fn()}
                 onResetFilters={onResetFilters}
             />

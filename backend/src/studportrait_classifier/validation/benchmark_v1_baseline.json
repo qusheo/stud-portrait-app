@@ -1,0 +1,1055 @@
+{
+  "source_definition": "3 verified live cards plus 24 archived cards. No categories inferred for archive.",
+  "size": 27,
+  "thresholds": {
+    "interests": 0.5,
+    "activities": 0.6
+  },
+  "metrics": {
+    "interests": {
+      "TP": 40,
+      "FP": 15,
+      "FN": 19,
+      "precision": 0.727,
+      "recall": 0.678,
+      "f1": 0.702
+    },
+    "activities": {
+      "TP": 21,
+      "FP": 9,
+      "FN": 9,
+      "precision": 0.7,
+      "recall": 0.7,
+      "f1": 0.7
+    }
+  },
+  "items": [
+    {
+      "id": 5812,
+      "source": "site_verified",
+      "title": "Разработка новой айдентики фестиваля науки и искусства \"ТехноАрт\"",
+      "interests": {
+        "expected": [
+          "creative_design",
+          "festivals_conferences",
+          "literature_art"
+        ],
+        "predicted": [
+          "creative_design",
+          "festivals_conferences",
+          "literature_art"
+        ],
+        "tp": [
+          "creative_design",
+          "festivals_conferences",
+          "literature_art"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      "interests_score": 1.0,
+      "activities": {
+        "expected": [
+          "graphic_design"
+        ],
+        "predicted": [
+          "graphic_design"
+        ],
+        "tp": [
+          "graphic_design"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      "activities_score": 1.0
+    },
+    {
+      "id": 711,
+      "source": "site_verified",
+      "title": "Обучение школьников экологичному образу жизни путем создания обучающей настольной игры",
+      "interests": {
+        "expected": [
+          "recycling_greening",
+          "teaching_mentoring"
+        ],
+        "predicted": [
+          "nature_protection",
+          "recycling_greening",
+          "teaching_mentoring"
+        ],
+        "tp": [
+          "recycling_greening",
+          "teaching_mentoring"
+        ],
+        "fp": [
+          "nature_protection"
+        ],
+        "fn": []
+      },
+      "interests_score": 0.8,
+      "activities": {
+        "expected": [
+          "teaching"
+        ],
+        "predicted": [
+          "environmental_work",
+          "teaching"
+        ],
+        "tp": [
+          "teaching"
+        ],
+        "fp": [
+          "environmental_work"
+        ],
+        "fn": []
+      },
+      "activities_score": 0.667
+    },
+    {
+      "id": 1362,
+      "source": "site_verified",
+      "title": "Социально-эмоциональное развитие младших подростков",
+      "interests": {
+        "expected": [
+          "psychological_support",
+          "research",
+          "teaching_mentoring"
+        ],
+        "predicted": [
+          "psychological_support",
+          "research",
+          "teaching_mentoring"
+        ],
+        "tp": [
+          "psychological_support",
+          "research",
+          "teaching_mentoring"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      "interests_score": 1.0,
+      "activities": {
+        "expected": [
+          "research_methods",
+          "teaching"
+        ],
+        "predicted": [
+          "research_methods",
+          "teaching"
+        ],
+        "tp": [
+          "research_methods",
+          "teaching"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      "activities_score": 1.0
+    },
+    {
+      "id": 5916,
+      "source": "archived_site_export",
+      "title": "Информационное продвижение приюта для бездомных животных с помощью видеоматериалов",
+      "interests": {
+        "expected": [
+          "advertising_pr",
+          "animal_welfare",
+          "photo_video"
+        ],
+        "predicted": [
+          "advertising_pr",
+          "animal_welfare",
+          "marketing",
+          "photo_video",
+          "social_media"
+        ],
+        "tp": [
+          "advertising_pr",
+          "animal_welfare",
+          "photo_video"
+        ],
+        "fp": [
+          "marketing",
+          "social_media"
+        ],
+        "fn": []
+      },
+      "interests_score": 0.75,
+      "activities": {
+        "expected": [
+          "marketing_pr",
+          "video_production"
+        ],
+        "predicted": [
+          "marketing_pr",
+          "video_production"
+        ],
+        "tp": [
+          "marketing_pr",
+          "video_production"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      "activities_score": 1.0
+    },
+    {
+      "id": 5736,
+      "source": "archived_site_export",
+      "title": "Создание профориентационного видеоролика о профессиях в сфере культуры",
+      "interests": {
+        "expected": [
+          "career_guidance",
+          "photo_video"
+        ],
+        "predicted": [
+          "career_guidance",
+          "photo_video",
+          "social_media"
+        ],
+        "tp": [
+          "career_guidance",
+          "photo_video"
+        ],
+        "fp": [
+          "social_media"
+        ],
+        "fn": []
+      },
+      "interests_score": 0.8,
+      "activities": {
+        "expected": [
+          "video_production"
+        ],
+        "predicted": [
+          "video_production"
+        ],
+        "tp": [
+          "video_production"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      "activities_score": 1.0
+    },
+    {
+      "id": 5484,
+      "source": "archived_site_export",
+      "title": "Разработка интернет-страницы ООО «Новая Горная УК» о экологической ответственности",
+      "interests": {
+        "expected": [
+          "programming",
+          "sustainable_development"
+        ],
+        "predicted": [
+          "programming"
+        ],
+        "tp": [
+          "programming"
+        ],
+        "fp": [],
+        "fn": [
+          "sustainable_development"
+        ]
+      },
+      "interests_score": 0.667,
+      "activities": {
+        "expected": [
+          "software_development"
+        ],
+        "predicted": [
+          "software_development"
+        ],
+        "tp": [
+          "software_development"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      "activities_score": 1.0
+    },
+    {
+      "id": 5581,
+      "source": "archived_site_export",
+      "title": "Создание интерактивного сайта-тренажёра для повышения финансовой грамотности школьников.",
+      "interests": {
+        "expected": [
+          "economics_finance",
+          "programming"
+        ],
+        "predicted": [
+          "economics_finance",
+          "programming"
+        ],
+        "tp": [
+          "economics_finance",
+          "programming"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      "interests_score": 1.0,
+      "activities": {
+        "expected": [
+          "software_development"
+        ],
+        "predicted": [
+          "software_development"
+        ],
+        "tp": [
+          "software_development"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      "activities_score": 1.0
+    },
+    {
+      "id": 5786,
+      "source": "archived_site_export",
+      "title": "Создание интерактивного правового навигатора по защите от буллинга и сталкинга для молодежи",
+      "interests": {
+        "expected": [
+          "law_safety"
+        ],
+        "predicted": [],
+        "tp": [],
+        "fp": [],
+        "fn": [
+          "law_safety"
+        ]
+      },
+      "interests_score": 0.0,
+      "activities": {
+        "expected": [
+          "legal_work"
+        ],
+        "predicted": [],
+        "tp": [],
+        "fp": [],
+        "fn": [
+          "legal_work"
+        ]
+      },
+      "activities_score": 0.0
+    },
+    {
+      "id": 5141,
+      "source": "archived_site_export",
+      "title": "Оценка инклюзивности среды в Сарове: опрос молодежи (14–35 лет)",
+      "interests": {
+        "expected": [
+          "disability_support",
+          "research"
+        ],
+        "predicted": [
+          "disability_support",
+          "event_organization",
+          "project_management",
+          "research"
+        ],
+        "tp": [
+          "disability_support",
+          "research"
+        ],
+        "fp": [
+          "event_organization",
+          "project_management"
+        ],
+        "fn": []
+      },
+      "interests_score": 0.667,
+      "activities": {
+        "expected": [
+          "research_methods"
+        ],
+        "predicted": [
+          "event_organization",
+          "project_management",
+          "research_methods"
+        ],
+        "tp": [
+          "research_methods"
+        ],
+        "fp": [
+          "event_organization",
+          "project_management"
+        ],
+        "fn": []
+      },
+      "activities_score": 0.5
+    },
+    {
+      "id": 5884,
+      "source": "archived_site_export",
+      "title": "Разработка инклюзивных развивающих и творческих занятий для детей с ОВЗ",
+      "interests": {
+        "expected": [
+          "disability_support",
+          "teaching_mentoring"
+        ],
+        "predicted": [
+          "disability_support",
+          "teaching_mentoring"
+        ],
+        "tp": [
+          "disability_support",
+          "teaching_mentoring"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      "interests_score": 1.0,
+      "activities": {
+        "expected": [
+          "teaching"
+        ],
+        "predicted": [
+          "teaching"
+        ],
+        "tp": [
+          "teaching"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      "activities_score": 1.0
+    },
+    {
+      "id": 3726,
+      "source": "archived_site_export",
+      "title": "Разработка логотипа и фирменного стиля краевого фестиваля по робототехнике \"БУДУЩЕЕ ВОКРУГ НАС\"",
+      "interests": {
+        "expected": [
+          "creative_design",
+          "festivals_conferences",
+          "robotics_engineering"
+        ],
+        "predicted": [
+          "creative_design",
+          "festivals_conferences",
+          "robotics_engineering",
+          "social_media"
+        ],
+        "tp": [
+          "creative_design",
+          "festivals_conferences",
+          "robotics_engineering"
+        ],
+        "fp": [
+          "social_media"
+        ],
+        "fn": []
+      },
+      "interests_score": 0.857,
+      "activities": {
+        "expected": [
+          "graphic_design"
+        ],
+        "predicted": [
+          "graphic_design"
+        ],
+        "tp": [
+          "graphic_design"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      "activities_score": 1.0
+    },
+    {
+      "id": 4733,
+      "source": "archived_site_export",
+      "title": "Формирование цифровой этики и навыков кибербезопасности у обучающихся",
+      "interests": {
+        "expected": [
+          "cybersecurity",
+          "teaching_mentoring"
+        ],
+        "predicted": [
+          "cybersecurity"
+        ],
+        "tp": [
+          "cybersecurity"
+        ],
+        "fp": [],
+        "fn": [
+          "teaching_mentoring"
+        ]
+      },
+      "interests_score": 0.667,
+      "activities": {
+        "expected": [
+          "teaching"
+        ],
+        "predicted": [],
+        "tp": [],
+        "fp": [],
+        "fn": [
+          "teaching"
+        ]
+      },
+      "activities_score": 0.0
+    },
+    {
+      "id": 1348,
+      "source": "archived_site_export",
+      "title": "Разработка медицинского адгезива на основе поликапролактона для заживления ран",
+      "interests": {
+        "expected": [
+          "health_medicine"
+        ],
+        "predicted": [],
+        "tp": [],
+        "fp": [],
+        "fn": [
+          "health_medicine"
+        ]
+      },
+      "interests_score": 0.0,
+      "activities": {
+        "expected": [],
+        "predicted": [],
+        "tp": [],
+        "fp": [],
+        "fn": []
+      },
+      "activities_score": 1
+    },
+    {
+      "id": 5711,
+      "source": "archived_site_export",
+      "title": "Обучение навыкам цифровой и финансовой безопасности людей пожилого возраста",
+      "interests": {
+        "expected": [
+          "children_elderly",
+          "cybersecurity",
+          "economics_finance",
+          "teaching_mentoring"
+        ],
+        "predicted": [
+          "cybersecurity"
+        ],
+        "tp": [
+          "cybersecurity"
+        ],
+        "fp": [],
+        "fn": [
+          "children_elderly",
+          "economics_finance",
+          "teaching_mentoring"
+        ]
+      },
+      "interests_score": 0.4,
+      "activities": {
+        "expected": [
+          "teaching"
+        ],
+        "predicted": [],
+        "tp": [],
+        "fp": [],
+        "fn": [
+          "teaching"
+        ]
+      },
+      "activities_score": 0.0
+    },
+    {
+      "id": 5810,
+      "source": "archived_site_export",
+      "title": "Разработка иллюстрированного пособия по экологии для старшей группы детского сада",
+      "interests": {
+        "expected": [
+          "teaching_mentoring"
+        ],
+        "predicted": [
+          "teaching_mentoring"
+        ],
+        "tp": [
+          "teaching_mentoring"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      "interests_score": 1.0,
+      "activities": {
+        "expected": [
+          "content_creation",
+          "teaching"
+        ],
+        "predicted": [
+          "content_creation",
+          "teaching"
+        ],
+        "tp": [
+          "content_creation",
+          "teaching"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      "activities_score": 1.0
+    },
+    {
+      "id": 5482,
+      "source": "archived_site_export",
+      "title": "Разработка проекта по созданию путеводителя по культурным достопримечательностям Кузбасса",
+      "interests": {
+        "expected": [
+          "cultural_heritage",
+          "tourism"
+        ],
+        "predicted": [
+          "creative_design",
+          "project_management"
+        ],
+        "tp": [],
+        "fp": [
+          "creative_design",
+          "project_management"
+        ],
+        "fn": [
+          "cultural_heritage",
+          "tourism"
+        ]
+      },
+      "interests_score": 0.0,
+      "activities": {
+        "expected": [
+          "content_creation"
+        ],
+        "predicted": [
+          "graphic_design",
+          "project_management"
+        ],
+        "tp": [],
+        "fp": [
+          "graphic_design",
+          "project_management"
+        ],
+        "fn": [
+          "content_creation"
+        ]
+      },
+      "activities_score": 0.0
+    },
+    {
+      "id": 5801,
+      "source": "archived_site_export",
+      "title": "Создание бесплатного общедоступного сайта-спутника для гостей нацпарка",
+      "interests": {
+        "expected": [
+          "programming",
+          "tourism"
+        ],
+        "predicted": [],
+        "tp": [],
+        "fp": [],
+        "fn": [
+          "programming",
+          "tourism"
+        ]
+      },
+      "interests_score": 0.0,
+      "activities": {
+        "expected": [
+          "software_development"
+        ],
+        "predicted": [],
+        "tp": [],
+        "fp": [],
+        "fn": [
+          "software_development"
+        ]
+      },
+      "activities_score": 0.0
+    },
+    {
+      "id": 4952,
+      "source": "archived_site_export",
+      "title": "Разработка фирменного стиля ежегодной благотворительной акции",
+      "interests": {
+        "expected": [
+          "charity",
+          "creative_design"
+        ],
+        "predicted": [
+          "charity",
+          "creative_design"
+        ],
+        "tp": [
+          "charity",
+          "creative_design"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      "interests_score": 1.0,
+      "activities": {
+        "expected": [
+          "graphic_design"
+        ],
+        "predicted": [
+          "graphic_design"
+        ],
+        "tp": [
+          "graphic_design"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      "activities_score": 1.0
+    },
+    {
+      "id": 1102,
+      "source": "archived_site_export",
+      "title": "Разработка и изготовление видеоролика, популяризующего гуманное отношение к людям с инвалидностью",
+      "interests": {
+        "expected": [
+          "disability_support",
+          "photo_video"
+        ],
+        "predicted": [
+          "disability_support",
+          "photo_video"
+        ],
+        "tp": [
+          "disability_support",
+          "photo_video"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      "interests_score": 1.0,
+      "activities": {
+        "expected": [
+          "video_production"
+        ],
+        "predicted": [
+          "video_production"
+        ],
+        "tp": [
+          "video_production"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      "activities_score": 1.0
+    },
+    {
+      "id": 5667,
+      "source": "archived_site_export",
+      "title": "Разработка и апробация серии профилактических бесед на основе «Правового кодекса подростка».",
+      "interests": {
+        "expected": [
+          "law_safety",
+          "teaching_mentoring"
+        ],
+        "predicted": [
+          "event_organization",
+          "teaching_mentoring"
+        ],
+        "tp": [
+          "teaching_mentoring"
+        ],
+        "fp": [
+          "event_organization"
+        ],
+        "fn": [
+          "law_safety"
+        ]
+      },
+      "interests_score": 0.5,
+      "activities": {
+        "expected": [
+          "teaching"
+        ],
+        "predicted": [
+          "content_creation",
+          "event_organization",
+          "teaching"
+        ],
+        "tp": [
+          "teaching"
+        ],
+        "fp": [
+          "content_creation",
+          "event_organization"
+        ],
+        "fn": []
+      },
+      "activities_score": 0.5
+    },
+    {
+      "id": 2183,
+      "source": "archived_site_export",
+      "title": "Социологическое исследование уровня осведомленности граждан о киберугрозах",
+      "interests": {
+        "expected": [
+          "cybersecurity",
+          "research"
+        ],
+        "predicted": [
+          "cybersecurity",
+          "economics_finance",
+          "research"
+        ],
+        "tp": [
+          "cybersecurity",
+          "research"
+        ],
+        "fp": [
+          "economics_finance"
+        ],
+        "fn": []
+      },
+      "interests_score": 0.8,
+      "activities": {
+        "expected": [
+          "research_methods"
+        ],
+        "predicted": [
+          "content_creation",
+          "research_methods"
+        ],
+        "tp": [
+          "research_methods"
+        ],
+        "fp": [
+          "content_creation"
+        ],
+        "fn": []
+      },
+      "activities_score": 0.667
+    },
+    {
+      "id": 1608,
+      "source": "archived_site_export",
+      "title": "Организация киберспортивного мероприятия для группы компаний АО “БЭСК” и ДО",
+      "interests": {
+        "expected": [
+          "event_organization"
+        ],
+        "predicted": [
+          "event_organization"
+        ],
+        "tp": [
+          "event_organization"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      "interests_score": 1.0,
+      "activities": {
+        "expected": [
+          "event_organization"
+        ],
+        "predicted": [
+          "event_organization"
+        ],
+        "tp": [
+          "event_organization"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      "activities_score": 1.0
+    },
+    {
+      "id": 2517,
+      "source": "archived_site_export",
+      "title": "Шоу-квест по робототехнике для молодежи",
+      "interests": {
+        "expected": [
+          "event_organization",
+          "robotics_engineering",
+          "teaching_mentoring"
+        ],
+        "predicted": [
+          "career_guidance",
+          "event_organization",
+          "programming",
+          "robotics_engineering"
+        ],
+        "tp": [
+          "event_organization",
+          "robotics_engineering"
+        ],
+        "fp": [
+          "career_guidance",
+          "programming"
+        ],
+        "fn": [
+          "teaching_mentoring"
+        ]
+      },
+      "interests_score": 0.571,
+      "activities": {
+        "expected": [
+          "event_organization",
+          "teaching"
+        ],
+        "predicted": [],
+        "tp": [],
+        "fp": [],
+        "fn": [
+          "event_organization",
+          "teaching"
+        ]
+      },
+      "activities_score": 0.0
+    },
+    {
+      "id": 3049,
+      "source": "archived_site_export",
+      "title": "Разработка курса профессиональной коммуникации для медицинского персонала",
+      "interests": {
+        "expected": [
+          "health_medicine",
+          "teaching_mentoring"
+        ],
+        "predicted": [
+          "teaching_mentoring"
+        ],
+        "tp": [
+          "teaching_mentoring"
+        ],
+        "fp": [],
+        "fn": [
+          "health_medicine"
+        ]
+      },
+      "interests_score": 0.667,
+      "activities": {
+        "expected": [
+          "teaching"
+        ],
+        "predicted": [
+          "teaching"
+        ],
+        "tp": [
+          "teaching"
+        ],
+        "fp": [],
+        "fn": []
+      },
+      "activities_score": 1.0
+    },
+    {
+      "id": 5918,
+      "source": "archived_site_export",
+      "title": "Разработка информационных карточек для формирования культуры здоровья среди подростков",
+      "interests": {
+        "expected": [
+          "health_medicine",
+          "teaching_mentoring"
+        ],
+        "predicted": [
+          "cultural_heritage",
+          "health_medicine"
+        ],
+        "tp": [
+          "health_medicine"
+        ],
+        "fp": [
+          "cultural_heritage"
+        ],
+        "fn": [
+          "teaching_mentoring"
+        ]
+      },
+      "interests_score": 0.5,
+      "activities": {
+        "expected": [
+          "content_creation"
+        ],
+        "predicted": [],
+        "tp": [],
+        "fp": [],
+        "fn": [
+          "content_creation"
+        ]
+      },
+      "activities_score": 0.0
+    },
+    {
+      "id": 5961,
+      "source": "archived_site_export",
+      "title": "Разработка комплекта самодиагностики «Здоровье рядом» для удалённых регионов и людей с инвалидностью",
+      "interests": {
+        "expected": [
+          "disability_support",
+          "health_medicine",
+          "programming"
+        ],
+        "predicted": [
+          "creative_design",
+          "disability_support",
+          "programming"
+        ],
+        "tp": [
+          "disability_support",
+          "programming"
+        ],
+        "fp": [
+          "creative_design"
+        ],
+        "fn": [
+          "health_medicine"
+        ]
+      },
+      "interests_score": 0.667,
+      "activities": {
+        "expected": [
+          "software_development"
+        ],
+        "predicted": [
+          "graphic_design",
+          "software_development"
+        ],
+        "tp": [
+          "software_development"
+        ],
+        "fp": [
+          "graphic_design"
+        ],
+        "fn": []
+      },
+      "activities_score": 0.667
+    },
+    {
+      "id": 4351,
+      "source": "archived_site_export",
+      "title": "«Антимифы об учёбе и здоровье: мини-курс для обучающихся»",
+      "interests": {
+        "expected": [
+          "health_medicine",
+          "psychological_support",
+          "teaching_mentoring"
+        ],
+        "predicted": [],
+        "tp": [],
+        "fp": [],
+        "fn": [
+          "health_medicine",
+          "psychological_support",
+          "teaching_mentoring"
+        ]
+      },
+      "interests_score": 0.0,
+      "activities": {
+        "expected": [
+          "teaching"
+        ],
+        "predicted": [],
+        "tp": [],
+        "fp": [],
+        "fn": [
+          "teaching"
+        ]
+      },
+      "activities_score": 0.0
+    }
+  ]
+}

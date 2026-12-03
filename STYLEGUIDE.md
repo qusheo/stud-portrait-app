@@ -34,7 +34,8 @@ src/
 │   ├── linkTree.js         LINK_TREE, SUPER_LINK_TREE — навигация по ролям
 │   ├── rsv.js              РСВ: COMPETENCIES/MOTIVATORS/VALUES (+ *_NAMES, *_DESCRIPTIONS), COURSES_NAMES, RESULT_PROFILES
 │   ├── fields.js           FIELD_NAMES, CATEGORIES_DESCRIPTIONS, Mapping (подписи полей данных)
-│   └── interests.js        INTEREST_CATEGORIES, INTEREST_CATEGORY_NAMES, INTEREST_NAMES, INTEREST_CODES
+│   ├── interests.js        INTEREST_CATEGORIES, INTEREST_CATEGORY_NAMES, INTEREST_NAMES, INTEREST_CODES
+│   └── projects.js         PROJECT_MATCH_WEIGHTS, MATCH_BREAKDOWN_NAMES (зеркало backend projects/constants.py)
 ├── user/                   фича «текущий пользователь» (слайс):
 │   ├── entities/           TypeScript-enum и типы (AccountType, permissions)
 │   ├── services/           UserService (права, профиль)
@@ -95,6 +96,9 @@ frontend/tests/
 backend/
 ├── src/
 │   ├── studportrait/       Django-проект: settings.py (загружает .env), urls, asgi/wsgi
+│   ├── studportrait_classifier/  классификатор проектов Добро.рф: catalog/lexicon/core/matching/specialties,
+│   │                           mcv_presets (пресеты К–М–Ц по категориям/деятельности),
+│   │                           django_adapter (кеш), validation/ — материалы ручной проверки (не runtime)
 │   ├── manage.py
 │   └── portrait/           основное приложение:
 │       ├── models.py       все модели; db_table = существующая таблица
@@ -105,7 +109,12 @@ backend/
 │       │   ├── matchingService/      отдельный сервис — своя папка (matching.py, matching_utils.py)
 │       │   ├── selectionService/     подбор и рекомендации (+ utils/)
 │       │   ├── statisticsService/    статистика и анализ (analysis_end.py, stat.py, statsresult.py)
-│       │   ├── parsers/              парсеры внешних источников (+ tools/, test/)
+│       │   ├── projects/             каталог Добро.рф: projects.py, constants.py (веса матчинга),
+│       │   │                         presets.py (пресеты К–М–Ц по теме/проекту),
+│       │   │                         profile.py (профиль через классификатор),
+│       │   │                         scoring.py (оценки интересы/специальность/М-Ц-К), recommendations/
+│       │   ├── parsers/              парсеры внешних источников (+ tools/: fetch_projects_curl.py —
+│       │   │                         запасной сбор Добро.рф через curl, если Playwright блокируется)
 │       │   └── helpers/              общие хелперы эндпоинтов (common.py — общие константы/утилиты запросов, helpers.py)
 │       ├── elibrary/       модуль eLIBRARY: parse_elibrary.py, sql/elibrary.sql, tests/; .elibrary/ - локальный кеш парсера (в .gitignore)
 │       ├── migrations/     миграции Django
@@ -130,11 +139,11 @@ backend/
 
 ### Тесты и нагрузочное тестирование
 
-| Что | Где | Запуск |
-| --- | --- | --- |
-| Юнит и интеграционные тесты приложения | `backend/src/portrait/tests/<тема>/` | `pytest portrait/tests` из `backend/src` (на чистой БД сначала `python -m portrait.tests.bootstrap_test_db`) |
-| Тесты модуля eLIBRARY | `backend/src/portrait/elibrary/tests/` | `pytest src/portrait/elibrary` |
-| Нагрузочные тесты (Locust) | `backend/load_tests/` | `locust -f locustfile.py` / `scenarios_locustfile.py` |
+| Что                                    | Где                                    | Запуск                                                                                                       |
+| -------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Юнит и интеграционные тесты приложения | `backend/src/portrait/tests/<тема>/`   | `pytest portrait/tests` из `backend/src` (на чистой БД сначала `python -m portrait.tests.bootstrap_test_db`) |
+| Тесты модуля eLIBRARY                  | `backend/src/portrait/elibrary/tests/` | `pytest src/portrait/elibrary`                                                                               |
+| Нагрузочные тесты (Locust)             | `backend/load_tests/`                  | `locust -f locustfile.py` / `scenarios_locustfile.py`                                                        |
 
 `load_tests/locustfile.py` — обход GET-эндпоинтов под пятью ролями (seed-пользователи), `scenarios_locustfile.py` — сценарные цепочки запросов, `results/` — результаты прогонов. Подробности — `load_tests/README.md`.
 

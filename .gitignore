@@ -4,3 +4,4 @@ frontend/node_modules/
 node_modules/
 *.env
 .vite
+backend/seed_reports/

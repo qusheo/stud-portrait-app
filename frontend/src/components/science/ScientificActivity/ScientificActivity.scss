@@ -2,13 +2,26 @@
     @include card-style;
     color: $grey-900;
     padding: 16px;
-    &__filters,
-    &__metrics,
+    h3{
+        width: 100%;
+        text-align: center;
+    }
+    &__filters, 
+    &__metrics {
+        display: flex;
+        flex-direction: row;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 8px;
+    }
     &__pages {
         display: flex;
         gap: 16px;
         flex-wrap: wrap;
-        margin: 16px 0;
+        margin: 0 4px;
+        width: 100%;
+        align-items: center;
+        justify-content: center;
     }
     &__filters label {
         display: flex;

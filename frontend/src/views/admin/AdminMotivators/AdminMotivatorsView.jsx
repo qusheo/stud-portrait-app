@@ -202,7 +202,7 @@ function MotTable({ data, currentFilters }) {
             }
         });
 
-        const header = `${currentFilters.institute ? `${currentFilters.institute}, ` : ''} ${currentFilters.specialty ? `${currentFilters.specialty}, ` : ''} ${currentFilters.year ? `${currentFilters.year} учебный год ` : ''}`;
+        const header = `${await AdminService.getFilterDescription(currentFilters)} ${currentFilters.year ? `${currentFilters.year} учебный год` : ''}`;
         const workbook = new ExcelJS.Workbook();
         const worksheet = workbook.addWorksheet('Статистика Мотиваторов');
         worksheet.addRow([header]);

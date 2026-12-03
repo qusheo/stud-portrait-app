@@ -13,25 +13,46 @@
 
     &__bottom {
         display: flex;
-        justify-content: flex-end;
+        justify-content: space-between;
+        height: 40px;
         padding: 16px 0 0;
         margin-top: 8px;
         border-top: 1px solid #e8ebef;
     }
-    .input_institute{
+    &__hint {
+        padding: 16px 8px;
+        font-size: 12px;
+        font-weight: 400;
+        color: $grey-400;
+    }
+    &__detailsToggle {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 12px;
+        width: 350px;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 600;
+        color: $grey-600;
+        font-family: $font-gothic;
+        border: none;
+    }
+    .input_institute {
         width: 480px;
         display: flex;
         flex-direction: row;
         align-items: center;
+        justify-content: space-between;
         gap: 10px;
-        padding: 0px 8px;
+        padding: 4px 8px;
         &_label {
             font-size: 14px;
             font-weight: 750;
             color: $grey-800;
             font-family: $font-gothic;
         }
-        .itemOption__select{
+        .itemOption__select {
             width: 100%;
         }
     }
@@ -42,7 +63,7 @@
     align-items: flex-start;
     gap: 24px;
     width: 100%;
-    padding: 14px 0;
+    padding: 14px 8px;
     border-bottom: 1px solid #eef0f3;
 
     &:last-child {
@@ -176,6 +197,12 @@
             border-color: $blue-800;
             box-shadow: 0 0 0 2px rgba(21, 101, 192, 0.08);
         }
+    }
+}
+
+.searchItem--extra {
+    .itemOption {
+        grid-template-columns: 120px 1fr;
     }
 }
 

@@ -1,4 +1,4 @@
-from .geography_population import get_population_summary, append_population_section
+from ..geography_population import get_population_summary, append_population_section
 from collections import defaultdict
 from datetime import datetime
 from docx import Document
@@ -6,9 +6,9 @@ from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Pt, Inches, RGBColor, Cm
 
-from .helpers.common import *
+from ..helpers.common import *
 from .genutils import *
-from ..mlmodel import MlModel
+from ...mlmodel import MlModel
 
 
 # ! ================================================== ENDPOINTS =================================================== ! #

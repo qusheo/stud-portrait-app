@@ -24,6 +24,7 @@ import { COMPETENCIES_NAMES, FIELD_NAMES, MOTIVATORS_NAMES } from '@constants';
 import { downloadExcelWorkbook } from '@utils/utilities';
 import { usePageStore } from '@utils/store';
 import { toast } from 'react-toastify';
+import { AdminService } from '@services';
 
 import './AdminCompetencesView.scss';
 import { Button } from '../../../components';
@@ -34,6 +35,7 @@ const competencyLabels = {
     ...COMPETENCIES_NAMES,
     ...MOTIVATORS_NAMES
 };
+
 function toFixed(number, to = 1) {
     return Math.round(number * 10 ** to) / 10 ** to;
 }
@@ -177,7 +179,7 @@ export function CompetencyTable({ data, filters, range }) {
                 });
             });
 
-            const header = `${filters.institute ? `${filters.institute}, ` : ''} ${filters.specialty ? `${filters.specialty}, ` : ''} ${prevYear} - ${year} учебные года `;
+            const header = `${await AdminService.getFilterDescription(filters)} ${prevYear} - ${year} учебные года`;
             const workbook = new ExcelJS.Workbook();
             const worksheet = workbook.addWorksheet(`Компетенции ${prevYear.split('/')[0]}-${year.split('/')[1]}`);
             worksheet.addRow([header]);
@@ -343,7 +345,7 @@ export function CompetencyTable_course({ data, filters }) {
 
                 excelData.push(rowObject);
             });
-            const header = `${filters.institute ? `${filters.institute}, ` : ''} ${filters.specialty ? `${filters.specialty}, ` : ''} ${filters.year ? `${filters.year} учебный год ` : ''}`;
+            const header = `${await AdminService.getFilterDescription(filters)} ${filters.year ? `${filters.year} учебный год` : ''}`;
             const workbook = new ExcelJS.Workbook();
             const worksheet = workbook.addWorksheet(`Компетенции ${year ? `${year - 1}_${year}` : ''}`);
             worksheet.addRow([header]);

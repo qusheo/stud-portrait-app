@@ -36,7 +36,15 @@ export const useAdminStore = create(
                 }))
         }),
         {
-            name: 'admin-filters'
+            name: 'admin-filters',
+            version: 1,
+            migrate: state => ({
+                ...state,
+                savedFilters: {
+                    ...state.savedFilters,
+                    Admin: { ...state.savedFilters?.Admin, institute: '', specialty: '' }
+                }
+            })
         }
     ),
     persist(set => ({}), {

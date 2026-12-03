@@ -451,3 +451,112 @@ class ServiceLearningProject(models.Model):
 
     def __str__(self):
         return self.title
+'''
+class ProjectPassport(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Черновик"
+        ACTIVE = "active", "В работе"
+        COMPLETED = "completed", "Завершён"
+        CANCELLED = "cancelled", "Отменён"
+
+    project = models.ForeignKey(
+        ServiceLearningProject,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="passports",
+    )
+
+    # Снимок исходных данных Добро.рф
+    dobro_project_id = models.BigIntegerField(db_index=True)
+    title = models.TextField()
+    source_url = models.TextField(blank=True)
+
+    # Учебный контекст
+    academic_year = models.CharField(max_length=9)
+    academic_group = models.CharField(
+        max_length=100,
+        blank=True,
+    )
+
+    # Содержание паспорта
+    goal = models.TextField(blank=True)
+    tasks = models.JSONField(default=list, blank=True)
+    expected_result = models.TextField(blank=True)
+
+    # Выполнение
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.DRAFT,
+    )
+
+    started_at = models.DateField(null=True, blank=True)
+    completed_at = models.DateField(null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["academic_year", "status"]),
+        ]
+
+class ProjectParticipant(models.Model):
+    class Role(models.TextChoices):
+        LEADER = "leader", "Руководитель команды"
+        MEMBER = "member", "Участник"
+
+    class Status(models.TextChoices):
+        ACTIVE = "active", "Участвует"
+        COMPLETED = "completed", "Завершил участие"
+        LEFT = "left", "Выбыл"
+
+    passport = models.ForeignKey(
+        ProjectPassport,
+        on_delete=models.CASCADE,
+        related_name="participants",
+    )
+    teacher = models.ForeignKey(
+        "Teacher",
+        on_delete=models.PROTECT,
+        related_name="discipline_teacher", 
+    )
+
+    student = models.ForeignKey(
+        "students.Student",
+        on_delete=models.PROTECT,
+        related_name="project_participations",
+    )
+
+    role = models.CharField(
+        max_length=20,
+        choices=Role.choices,
+        default=Role.MEMBER,
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.ACTIVE,
+    )
+
+    joined_at = models.DateTimeField(
+        default=timezone.now,
+    )
+
+    left_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    contribution = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["passport", "student"],
+                name="unique_project_passport_student",
+            ),
+        ]
+'''

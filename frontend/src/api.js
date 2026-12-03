@@ -12,8 +12,25 @@ const apiFetch = (url, options = {}) => fetch(url, { credentials: 'include', ...
  * @property {Partial<Record<RequirementCategory, Record<string, RequirementLevel>>>} [requirements]
  * @property {number[]} [specialtyIds]
  * @property {number[]} [courses]
+ * @property {string} [institution] ВУЗ (название учреждения) — поиск только в его контуре
+ * @property {number} [projectId] Проект Добро.рф: добавляет оценки по интересам и специальности
+ * @property {ProjectInput} [projectInput] Проверенные поля паспорта или свободной темы
  * @property {number} [limit]
  * @property {number} [offset]
+ */
+
+/**
+ * @typedef {Object} ProjectInput
+ * @property {'free_topic' | 'university_passport'} source_kind
+ * @property {string} [title]
+ * @property {string} [description]
+ * @property {string} [problem_statement]
+ * @property {string} [goal]
+ * @property {string} [tasks]
+ * @property {string} [target_audience]
+ * @property {string} [desired_product]
+ * @property {string} [roadmap_activities]
+ * @property {string} [result_indicators]
  */
 
 /**
@@ -52,20 +69,18 @@ const apiFetch = (url, options = {}) => fetch(url, { credentials: 'include', ...
 /** @typedef {{ok: true, data: Project[], total: number, limit: number, offset: number} | {ok: false, message: string}} ProjectsResponse */
 
 class Api {
-
     // Получение CSRF-токена для безопасных POST-запросов
-async getCsrfToken() {
-    const response = await apiFetch(`${HOST}/portrait/auth/csrf/`, {
-        method: 'GET',
+    async getCsrfToken() {
+        const response = await apiFetch(`${HOST}/portrait/auth/csrf/`, {
+            method: 'GET'
+        });
 
-    });
+        if (!response.ok) {
+            throw new Error('Не удалось получить CSRF-токен');
+        }
 
-    if (!response.ok) {
-        throw new Error('Не удалось получить CSRF-токен');
+        return response.json();
     }
-
-    return response.json();
-}
 
     // Вход в аккаунт
     async postLogin(username, password) {
@@ -88,8 +103,7 @@ async getCsrfToken() {
     // Получение информации о текущем пользователе
     getCurrentUser() {
         return apiFetch(`${HOST}/portrait/auth/me/`, {
-            method: 'GET',
-
+            method: 'GET'
         });
     }
 
@@ -108,9 +122,7 @@ async getCsrfToken() {
 
     // Чтение cookie
     getCookie(name) {
-        const cookie = document.cookie
-            .split('; ')
-            .find(item => item.startsWith(`${name}=`));
+        const cookie = document.cookie.split('; ').find(item => item.startsWith(`${name}=`));
 
         return cookie ? decodeURIComponent(cookie.split('=').slice(1).join('=')) : null;
     }
@@ -331,9 +343,8 @@ async getCsrfToken() {
         const params = new URLSearchParams({ stud_id: studentId });
 
         return apiFetch(`${HOST}/portrait/student-results/?${params}`, {
-        method: 'GET',
-
-    });
+            method: 'GET'
+        });
     }
 
     getPortraitGetInstitutionDirections(selectedInstitutions) {
@@ -577,6 +588,10 @@ async getCsrfToken() {
         return promise;
     }
 
+    /**
+     * @param {number} [institute] ID вуза.
+     * @returns {Promise<Response>} institutes/specialties: { value: number, label: string }[]; years: { value: string, label: string }[].
+     */
     getFilterOptions(institute) {
         const params = new URLSearchParams();
         if (institute) params.append('institute', institute);
@@ -584,7 +599,7 @@ async getCsrfToken() {
         return promise;
     }
 
-    getStudentInterestsOptions(){
+    getStudentInterestsOptions() {
         const params = new URLSearchParams();
         return apiFetch(`${HOST}/portrait/student-interests-options/?${params}`);
     }
@@ -732,15 +747,15 @@ async getCsrfToken() {
     }
 
     getStudentsList(search = '', limit = 50, studentId = null) {
-    const params = new URLSearchParams();
+        const params = new URLSearchParams();
 
-    if (search) params.append('search', search);
-    if (studentId !== null) params.append('student_id', studentId);
+        if (search) params.append('search', search);
+        if (studentId !== null) params.append('student_id', studentId);
 
-    params.append('limit', limit);
+        params.append('limit', limit);
 
-    const url = `${HOST}/portrait/students/list/?${params.toString()}`;
-    return apiFetch(url);
+        const url = `${HOST}/portrait/students/list/?${params.toString()}`;
+        return apiFetch(url);
     }
 
     /** @param {StudentRequirementsInput} [input={}] */
@@ -765,18 +780,18 @@ async getCsrfToken() {
     /* *** GENDOX *** */
 
     getStudentResumeData(studentId, year) {
-    const params = new URLSearchParams();
+        const params = new URLSearchParams();
 
-    params.append('student_id', studentId);
+        params.append('student_id', studentId);
 
-    // Передаём учебный год только тогда, когда он действительно выбран
-    if (year !== null && year !== undefined && year !== '' && year !== 'null') {
-        params.append('year', year);
-    }
+        // Передаём учебный год только тогда, когда он действительно выбран
+        if (year !== null && year !== undefined && year !== '' && year !== 'null') {
+            params.append('year', year);
+        }
 
-    params.append('with_ai', 'true');
+        params.append('with_ai', 'true');
 
-    return apiFetch(`${HOST}/portrait/gendox/student-resume-data/?${params}`);
+        return apiFetch(`${HOST}/portrait/gendox/student-resume-data/?${params}`);
     }
 
     windowGenerateDocxResume(studentId) {
@@ -804,6 +819,40 @@ async getCsrfToken() {
         return fetch(`${HOST}/portrait/projects/?${params}`, { credentials: 'include' });
     }
 
+    /**
+     * Пресет требований К–М–Ц для формы подбора: по проекту или по теме (категории Добро.рф).
+     * @param {{ projectId?: number, theme?: string }} params Ровно один из параметров
+     * @returns {Promise<Response>} Ответ с телом { ok, data: { requirements, presetVersion, profile } }; profile — признаки выбранного проекта или null для категории.
+     */
+    getProjectPresets({ projectId, theme } = {}) {
+        const params = new URLSearchParams();
+        if (projectId) params.set('project_id', String(projectId));
+        if (theme) params.set('theme', theme);
+        return apiFetch(`${HOST}/portrait/projects/presets/?${params}`);
+    }
+
+    /** @param {File} file Паспорт проекта */
+    async analyzeProjectPassport(file) {
+        const { csrfToken } = await this.getCsrfToken();
+        const body = new FormData();
+        body.append('file', file);
+        return apiFetch(`${HOST}/portrait/projects/passports/analyze/`, {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrfToken },
+            body
+        });
+    }
+
+    /** @param {ProjectInput} projectInput Описание свободной темы */
+    async analyzeProjectTopic(projectInput) {
+        const { csrfToken } = await this.getCsrfToken();
+        return apiFetch(`${HOST}/portrait/projects/free-topic/analyze/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+            body: JSON.stringify(projectInput)
+        });
+    }
+
     /* *** DUPLICATE ACCOUNTS *** */
 
     getDuplicateAccounts() {
@@ -815,34 +864,33 @@ async getCsrfToken() {
         const promise = apiFetch(`${HOST}/portrait/possible-duplicate-accounts/`);
         return promise;
     }
-	
-	getStudentInterests(studentId) {
-		const params = new URLSearchParams({ student_id: String(studentId) });
-		return apiFetch(`${HOST}/portrait/interests/get_student_interests/?${params}`);
-	}
 
-	async updateStudentInterests(studentId, changes) {
-    const numericStudentId = Number(studentId);
-
-    if (!Number.isInteger(numericStudentId) || numericStudentId <= 0) {
-        throw new Error('Некорректный ID студента');
+    getStudentInterests(studentId) {
+        const params = new URLSearchParams({ student_id: String(studentId) });
+        return apiFetch(`${HOST}/portrait/interests/get_student_interests/?${params}`);
     }
 
-    const { csrfToken } = await this.getCsrfToken();
+    async updateStudentInterests(studentId, changes) {
+        const numericStudentId = Number(studentId);
 
-    return apiFetch(`${HOST}/portrait/interests/update_student_interests/`, {
-        method: 'PATCH',
+        if (!Number.isInteger(numericStudentId) || numericStudentId <= 0) {
+            throw new Error('Некорректный ID студента');
+        }
 
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': csrfToken,
-        },
-        body: JSON.stringify({
-            student_id: numericStudentId,
-            changes,
-        }),
-    });
+        const { csrfToken } = await this.getCsrfToken();
+
+        return apiFetch(`${HOST}/portrait/interests/update_student_interests/`, {
+            method: 'PATCH',
+
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({
+                student_id: numericStudentId,
+                changes
+            })
+        });
     }
-
 }
 export default new Api();

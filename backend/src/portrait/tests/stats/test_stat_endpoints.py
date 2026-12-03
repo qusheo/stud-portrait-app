@@ -52,8 +52,8 @@ class FilterOptionsTests(BaseTestCase):
     def test_filter_options(self):
         response = self.client.get(reverse("filter_options"))
         data = response.json()["data"]
-        self.assertEqual([i["value"] for i in data["institutes"]], ["ТюмГУ"])
-        self.assertEqual([s["value"] for s in data["specialties"]], ["Информатика"])
+        self.assertEqual(data["institutes"], [{"value": self.institution.inst_id, "label": "ТюмГУ"}])
+        self.assertEqual(data["specialties"], [{"value": self.specialty.spec_id, "label": "Информатика"}])
         self.assertEqual([y["value"] for y in data["years"]], ["2024/2025"])
 
     def test_filter_options_by_institute(self):
@@ -66,7 +66,7 @@ class FilterOptionsTests(BaseTestCase):
             res_institution=other_institution,
         )
 
-        response = self.client.get(reverse("filter_options"), {"institute": "ТюмГУ"})
+        response = self.client.get(reverse("filter_options"), {"institute": self.institution.inst_id})
         data = response.json()["data"]
         self.assertEqual([y["value"] for y in data["years"]], ["2024/2025"])
         self.assertEqual(len(data["institutes"]), 2)
@@ -74,6 +74,33 @@ class FilterOptionsTests(BaseTestCase):
     def test_available_years(self):
         response = self.client.get(reverse("available_years"))
         self.assertEqual(response.json()["data"], [{"value": "2024/2025", "label": "2024/2025"}])
+
+    def test_equal_names_keep_distinct_ids_and_filter_results(self):
+        other_institution = Institutions.objects.create(inst_name=self.institution.inst_name)
+        other_specialty = Specialties.objects.create(spec_name=self.specialty.spec_name)
+        participant = Participants.objects.create(part_rsv_id="FO_SAME_NAME")
+        Results.objects.create(
+            res_participant=participant,
+            res_year="2023/2024",
+            res_course=1,
+            res_institution=other_institution,
+            res_edu_specialty=other_specialty,
+            res_comp_leadership=700,
+        )
+        Results.objects.filter(res_institution=self.institution).update(res_comp_leadership=400)
+        options = self.client.get(reverse("filter_options")).json()["data"]
+        self.assertEqual(len(options["institutes"]), 2)
+        self.assertEqual(len(options["specialties"]), 2)
+        for filters in (
+            {"institute": self.institution.inst_id},
+            {"specialty": self.specialty.spec_id},
+        ):
+            with self.subTest(filters=filters):
+                response = self.client.get(reverse("competency_average_by_years"), filters)
+                self.assertEqual(response.status_code, 200)
+                leadership = [row for row in response.json()["data"] if row["name"] == "res_comp_leadership"]
+                self.assertEqual(len(leadership), 1)
+                self.assertEqual(leadership[0]["average"], 400)
 
     def test_overall_stats(self):
         response = self.client.get(reverse("overall_stats"))

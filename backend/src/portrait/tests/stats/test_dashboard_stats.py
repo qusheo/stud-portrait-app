@@ -108,8 +108,8 @@ class DashboardStatsTests(SimpleTestCase):
         request = self.factory.get(
             "/portrait/dashboard-stats/",
             {
-                "institute": "ВУЗ 1",
-                "specialty": "Информатика",
+                "institute": 1,
+                "specialty": 2,
                 "year": "2024/2025",
             },
         )
@@ -169,8 +169,8 @@ class DashboardStatsTests(SimpleTestCase):
             (
                 "2024/2025",
                 {
-                    "res_institution__inst_name": "ВУЗ 1",
-                    "res_edu_specialty__spec_name": "Информатика",
+                    "res_institution_id": "1",
+                    "res_edu_specialty_id": "2",
                     "res_year": "2024/2025",
                 },
             ),
@@ -181,8 +181,8 @@ class DashboardStatsTests(SimpleTestCase):
             (
                 "2023/2024",
                 {
-                    "res_institution__inst_name": "ВУЗ 1",
-                    "res_edu_specialty__spec_name": "Информатика",
+                    "res_institution_id": "1",
+                    "res_edu_specialty_id": "2",
                     "res_year": "2024/2025",
                 },
             ),

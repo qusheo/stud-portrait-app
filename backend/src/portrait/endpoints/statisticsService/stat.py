@@ -20,9 +20,9 @@ def get_year_metrics(year, filters):
         if population_year is not None
         else StudentsAmount.objects.none()
     )
-    institution_name = filters.get('res_institution__inst_name')
-    if institution_name:
-        population = population.filter(institution__inst_name=institution_name)
+    institution_id = filters.get('res_institution_id')
+    if institution_id:
+        population = population.filter(institution_id=institution_id)
     students_uni = (
         population.aggregate(total=Sum('amount_of_students'))['total'] or 0
     )
@@ -123,27 +123,32 @@ def get_year_metrics(year, filters):
         }
     }
 
-def filter_options(request): 
+def filter_options(request):
+    """Варианты общих фильтров: ID в value, название в label."""
     try:
-        inst = request.GET.get('institute')   
-        if inst:
-            base = Results.objects.filter(res_institution__inst_name=inst)
-            specialties = list(base.values_list('res_edu_specialty__spec_name', flat=True).distinct())
-            years = base.values_list('res_year', flat=True).distinct()
-        else:
-            specialties = list(Results.objects.values_list('res_edu_specialty__spec_name', flat=True).distinct())
-            years = Results.objects.values_list('res_year', flat=True).distinct()
-        
-        institutes = list(Results.objects.values_list('res_institution__inst_name', flat=True).distinct())
-        
+        institute_id = request.GET.get('institute')
+        base = Results.objects.all()
+        if institute_id:
+            base = base.filter(res_institution_id=int(institute_id))
+
+        specialties = base.values_list(
+            'res_edu_specialty_id', 'res_edu_specialty__spec_name'
+        ).distinct()
+        institutes = Results.objects.values_list(
+            'res_institution_id', 'res_institution__inst_name'
+        ).distinct()
+        years = base.values_list('res_year', flat=True).distinct()
         data = {
-            "institutes": [{"value": i, "label": str(i)} for i in institutes if i],
-            "specialties": [{"value": s, "label": str(s)} for s in specialties if s],
-            "years": [{"value": y, "label": str(y)} for y in years if y],
+            "institutes": [{"value": pk, "label": name} for pk, name in institutes if pk and name],
+            "specialties": [{"value": pk, "label": name} for pk, name in specialties if pk and name],
+            "years": [{"value": year, "label": str(year)} for year in years if year],
         }
         return JsonResponse({"ok": True, "data": data})
+    except (ValueError, TypeError):
+        return JsonResponse({"ok": False, "message": "institute должен быть числовым ID"}, status=400)
     except Exception as e:
         return JsonResponse({"ok": False, "message": str(e)}, status=500)
+
 
 def get_available_years(request):
     try:
@@ -189,8 +194,8 @@ def get_dashboard_stats(request):
         year = request.GET.get('year')
 
         base_filter = {}
-        if inst: base_filter['res_institution__inst_name'] = inst
-        if spec: base_filter['res_edu_specialty__spec_name'] = spec
+        if inst: base_filter['res_institution_id'] = inst
+        if spec: base_filter['res_edu_specialty_id'] = spec
         
         if year:
             curr_year = year
@@ -349,8 +354,8 @@ def get_competency_average_by_years(request):
         spec = request.GET.get('specialty')
 
         base_filter = {}
-        if inst: base_filter['res_institution__inst_name'] = inst
-        if spec: base_filter['res_edu_specialty__spec_name'] = spec
+        if inst: base_filter['res_institution_id'] = inst
+        if spec: base_filter['res_edu_specialty_id'] = spec
 
         grouped = (
             Results.objects
@@ -416,8 +421,8 @@ def get_motivation_counts(request):
         year = request.GET.get('year')
 
         base_filter = {}
-        if inst: base_filter['res_institution__inst_name'] = inst
-        if spec: base_filter['res_edu_specialty__spec_name'] = spec
+        if inst: base_filter['res_institution_id'] = inst
+        if spec: base_filter['res_edu_specialty_id'] = spec
         if year: base_filter['res_year'] = year
 
         courses = [1, 2, 3, 4]
@@ -504,8 +509,8 @@ def get_scores_result(request):
         year = request.GET.get('year')
 
         base_filter = {}
-        if inst: base_filter['res_institution__inst_name'] = inst
-        if spec: base_filter['res_edu_specialty__spec_name'] = spec
+        if inst: base_filter['res_institution_id'] = inst
+        if spec: base_filter['res_edu_specialty_id'] = spec
         if year: base_filter['res_year'] = year
 
         main = Results.objects.filter(**base_filter)
@@ -572,8 +577,8 @@ def get_grades_competency_correlation_v0(request):
         year = request.GET.get('year')
 
         base_filter = {}
-        if inst: base_filter['res_institution__inst_name'] = inst
-        if spec: base_filter['res_edu_specialty__spec_name'] = spec
+        if inst: base_filter['res_institution_id'] = inst
+        if spec: base_filter['res_edu_specialty_id'] = spec
         if year: base_filter['res_year'] = year
 
         # 2. Формирование объединённой выборки
@@ -869,9 +874,9 @@ def get_competency_trend_by_year(request):
         inst = request.GET.get('institute')
         spec = request.GET.get('specialty')
         if inst:
-            filters['res_institution__inst_name'] = inst
+            filters['res_institution_id'] = inst
         if spec:
-            filters['res_edu_specialty__spec_name'] = spec
+            filters['res_edu_specialty_id'] = spec
         
         results_qs = Results.objects.filter(**filters).exclude(res_course__isnull=True) 
         
@@ -949,9 +954,9 @@ def get_top_correlations(request):
         # подходят под выбранные институт/специальность/год)
         results_filter = {}
         if institute:
-            results_filter['res_institution__inst_name'] = institute
+            results_filter['res_institution_id'] = institute
         if specialty:
-            results_filter['res_edu_specialty__spec_name'] = specialty
+            results_filter['res_edu_specialty_id'] = specialty
         if year:
             try:
                 results_filter['res_year'] = int(year)
@@ -1090,9 +1095,9 @@ def get_competency_segmentation(request):
         # Фильтры
         results_filter = {}
         if institute:
-            results_filter['res_institution__inst_name'] = institute
+            results_filter['res_institution_id'] = institute
         if specialty:
-            results_filter['res_edu_specialty__spec_name'] = specialty
+            results_filter['res_edu_specialty_id'] = specialty
         if year:
             results_filter['res_year'] = year
 

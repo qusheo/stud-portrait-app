@@ -200,21 +200,7 @@ def logout_view(request):
 
 
 
-@require_GET
-def get_user_permissions(request):
-    if not request.user.is_authenticated:
-        return JsonResponse({
-            "ok": False,
-            "error": "Пользователь не авторизован"
-        }, status=401)
-
-    account_type = get_account_type(request.user)
-    if account_type is None:
-        return JsonResponse({
-            "ok": False,
-            "error": "Неизвестный тип учётной записи"
-        }, status=403)
-
+def permissions_for_account_type(account_type):
     permissions = dict.fromkeys(ACCESS_PERMISSION_KEYS, False)
 
     # Администратор и ЦК имеют полный административный доступ.
@@ -257,6 +243,27 @@ def get_user_permissions(request):
         "canViewOwnPortrait": True,
         "canViewOwnReport": True,
     })
+    return permissions
+
+
+def can_search_students(user):
+    return permissions_for_account_type(get_account_type(user))["canViewSearch"]
+
+
+@require_GET
+def get_user_permissions(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({
+            "ok": False,
+            "error": "Пользователь не авторизован"
+        }, status=401)
+
+    account_type = get_account_type(request.user)
+    if account_type is None:
+        return JsonResponse({
+            "ok": False,
+            "error": "Неизвестный тип учётной записи"
+        }, status=403)
 
     return JsonResponse({
         "ok": True,
@@ -265,5 +272,5 @@ def get_user_permissions(request):
         "participant_id": get_participant_id(request.user),
         "username": request.user.get_username(),
         "is_authenticated": True,
-        "permissions": permissions,
+        "permissions": permissions_for_account_type(account_type),
     })

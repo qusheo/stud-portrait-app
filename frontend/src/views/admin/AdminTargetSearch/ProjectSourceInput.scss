@@ -1,0 +1,23 @@
+.projectSourceInput {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+    width: min(100%, 620px);
+    padding: 8px;
+    color: $grey-800;
+
+    &__fields,
+    &__field {
+        display: grid;
+        gap: 6px;
+        width: 100%;
+    }
+
+    p {
+        margin: 0;
+    }
+
+    details p {
+        margin-top: 6px;
+    }
+}

@@ -7,14 +7,15 @@ from .endpoints import (
     audit,
     dataload,
     datasesh,
-    ainterp,
-    gendox,
     access,
 )
 from .endpoints.entities import students
-from .endpoints import student_interests
+from .endpoints.entities import student_interests
 from .endpoints.entities import teachers
-from .endpoints import projects
+from .endpoints.generation import ainterp, gendox
+from .endpoints.projects import projects
+from .endpoints.projects import presets, source_analysis
+from .endpoints.projects.recommendations import recommendations
 from .endpoints.matchingService import matching
 from .endpoints.parsers import curriculum_end
 from .endpoints.selectionService import student_selection
@@ -113,6 +114,18 @@ urlpatterns = [
         projects.get_projects,
         name="dobro_projects",
     ),
+    path(
+        "projects/recommendations/",
+        recommendations.get_project_recommendations,
+        name="project_recommendations",
+    ),
+    path(
+        "projects/presets/",
+        presets.get_project_presets,
+        name="project_presets",
+    ),
+    path("projects/passports/analyze/", source_analysis.analyze_passport, name="project_passport_analysis"),
+    path("projects/free-topic/analyze/", source_analysis.analyze_free_topic, name="project_free_topic_analysis"),
     # teachers
     path('science/statistics/', science.statistics, name='science_statistics'),
     path('teachers/scientific-activity/', teachers.scientific_activity, name='teacher_scientific_activity'),

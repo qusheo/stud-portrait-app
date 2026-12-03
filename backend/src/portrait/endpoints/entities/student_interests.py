@@ -1,11 +1,11 @@
 import json
 import traceback
-from .auth import get_portrait_account
+from ..auth import get_portrait_account
 from django.db import connection, transaction
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET, require_http_methods
 
-from .helpers.common import *
+from ..helpers.common import *
 
 def can_access_student_interests(request, student_id: int) -> bool:
     # Пользователь должен быть авторизован

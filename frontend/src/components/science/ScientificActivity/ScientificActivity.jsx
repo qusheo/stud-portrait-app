@@ -205,7 +205,7 @@ export default function ScientificActivity({ teacherId }) {
                             }}
                         />
                     )}
-                    <details>
+                    {/*<details>
                         <summary>Показать таблицу по годам</summary>
                         <ul>
                             {data.by_year.map(y => (
@@ -214,7 +214,7 @@ export default function ScientificActivity({ teacherId }) {
                                 </li>
                             ))}
                         </ul>
-                    </details>
+                    </details>*/}
                     <h3>Публикации</h3>
                     <ul className="ScientificActivity__publications">
                         {data.publications.map(p => (
@@ -235,14 +235,14 @@ export default function ScientificActivity({ teacherId }) {
                             disabled={page === 1}
                             onClick={() => setPage(page - 1)}
                         >
-                            Назад
+                            {'<'}
                         </button>
-                        <span>Страница {page}</span>
+                        <span style={{ margin: '10px 0' }}>Страница {page}</span>
                         <button
                             disabled={page * data.page_size >= data.publications_count}
                             onClick={() => setPage(page + 1)}
                         >
-                            Далее
+                            {'>'}
                         </button>
                     </div>
                 </>

@@ -202,6 +202,10 @@ class CentersByRegionTests(BaseTestCase):
 class MotivatorStatisticsTests(BaseTestCase):
     def setUp(self):
         self.client = authorized_client()
+        self.institution = Institutions.objects.create(
+            inst_name='ФГАОУ ВО "ТЮМЕНСКИЙ ГОСУДАРСТВЕННЫЙ УНИВЕРСИТЕТ" (ТюмГУ)'
+        )
+        self.specialty = Specialties.objects.create(spec_name="Информатика")
         for index, score in enumerate((300, 700)):
             participant = Participants.objects.create(part_rsv_id=f"MST{index:03d}")
             Results.objects.create(
@@ -209,7 +213,56 @@ class MotivatorStatisticsTests(BaseTestCase):
                 res_year="2024/2025",
                 res_course=1,
                 res_mot_purpose=score,
+                res_institution=self.institution,
+                res_edu_specialty=self.specialty,
             )
+
+    def test_filters_use_ids_from_filter_options(self):
+        other = Participants.objects.create(part_rsv_id="MST_OTHER")
+        Results.objects.create(
+            res_participant=other,
+            res_year="2023/2024",
+            res_course=1,
+            res_mot_purpose=700,
+        )
+        options = self.client.get(reverse("filter_options")).json()["data"]
+        filters = {
+            "institute": options["institutes"][0]["value"],
+            "specialty": options["specialties"][0]["value"],
+            "year": "2024/2025",
+        }
+        for name, value in filters.items():
+            with self.subTest(filter=name):
+                response = self.client.get(
+                    reverse("motivator_statistics"),
+                    {"group_by": "course", name: value},
+                )
+                self.assertEqual(response.status_code, 200)
+                course = response.json()["data"][0]
+                self.assertEqual(course["total_students"], 2)
+                self.assertEqual(
+                    course["motivators"]["res_mot_purpose"]["motivator_percent"], 50.0
+                )
+
+    def test_combined_filters_with_specialty_grouping(self):
+        for group_by in ("specialty", "specialty_course"):
+            with self.subTest(group_by=group_by):
+                response = self.client.get(
+                    reverse("motivator_statistics"),
+                    {
+                        "institute": self.institution.inst_id,
+                        "specialty": self.specialty.spec_id,
+                        "year": "2024/2025",
+                        "group_by": group_by,
+                    },
+                )
+                self.assertEqual(response.status_code, 200)
+                data = response.json()["data"]
+                self.assertEqual(len(data), 1)
+                self.assertEqual(data[0]["id"], self.specialty.spec_id)
+                self.assertEqual(data[0]["name"], self.specialty.spec_name)
+                group = data[0] if group_by == "specialty" else data[0]["courses"][0]
+                self.assertEqual(group["total_students"], 2)
 
     def test_group_by_course(self):
         response = self.client.get(

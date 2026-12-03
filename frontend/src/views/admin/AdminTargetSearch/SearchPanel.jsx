@@ -1,12 +1,23 @@
-import { MOTIVATORS_NAMES, COMPETENCIES_NAMES, VALUES_NAMES } from '@constants';
+import './SearchPanel.scss';
+import {
+    MOTIVATORS_NAMES,
+    COMPETENCIES_NAMES,
+    VALUES_NAMES,
+    DOBRO_THEMES,
+    SEARCH_MODES,
+    PROJECT_INPUT_FIELDS,
+    DEFAULT_SEARCH_INSTITUTION_NAME
+} from '@constants';
 import Button from '@ui/Button';
 import { useEffect, useState } from 'react';
 import { defaultQueryOptions } from '@utils/queryConfig';
 import { useQuery } from '@tanstack/react-query';
 import { Select } from 'antd';
-import './SearchPanel.scss';
-import { AdminService } from '@services';
-import { TabButton } from '../../../components';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import { AdminService, ProjectService } from '@services';
+import ProjectSelect from './ProjectSelect.jsx';
+import ProjectSourceInput from './ProjectSourceInput.jsx';
+import ProjectFeaturePreview from './ProjectFeaturePreview.jsx';
 
 const COMPETENCY_LEVEL_OPTIONS = [
     { value: '', label: 'Не выбрано' },
@@ -25,40 +36,69 @@ const VALUE_LEVEL_OPTIONS = [
 const MOTIVATOR_STATE_OPTIONS = [
     { value: '', label: 'Не выбрано' },
     { value: 'demotivator', label: 'Демотиватор' },
+    { value: 'medium', label: 'Не демотиватор' },
     { value: 'not_manifested', label: 'Не проявленный' },
     { value: 'motivator', label: 'Мотиватор' }
 ];
 
+// Уровни пресета (medium/high) -> варианты формы для мотиваторов
+const PRESET_MOTIVATOR_LEVELS = { medium: 'medium', high: 'motivator' };
+
+// Дополнительные фильтры за сворачиваемой надписью
+const PRESET_GROUPS = ['competencies', 'motivators', 'values'];
+const DETAIL_GROUPS = [...PRESET_GROUPS, 'sphere', 'extra'];
+
 function SearchPanel({ onApply, loading }) {
-    const [institute, setInstitute ] = useState(null);
+    const [selectedInstitute, setInstitute] = useState(undefined);
     const [specialties, setSpecialties] = useState(null);
-    const [projectSearchEnabled, setProjectSearchEnabled] = useState(false);
 
-    const { data: baseOptions, isLoading: loadingInstitutes } = useQuery({
-		queryKey: ['admin', 'filter-options'],
-		queryFn: async () => (await AdminService.getFilterOptions()).data,
-		enabled: true,
-		...defaultQueryOptions
-	});
-	const instituteOptions = () => baseOptions?.institutes ?? [];
+    const [mode, setMode] = useState(null);
+    const [theme, setTheme] = useState(null);
+    const [selectedProject, setSelectedProject] = useState(null);
+    const [projectInput, setProjectInput] = useState(null);
+    const [showDetails, setShowDetails] = useState(false);
+    const isTextSource = mode === 'free_topic' || mode === 'university_passport';
+    const sourceReady =
+        mode === 'free_topic'
+            ? PROJECT_INPUT_FIELDS.filter(({ required }) => required).every(({ key }) => projectInput?.[key]?.trim())
+            : PROJECT_INPUT_FIELDS.some(({ key }) => projectInput?.[key]?.trim());
 
-	const { data: specialtyOptions, isLoading: loadingSpecialties } = useQuery({
-		queryKey: ['admin', 'search-options-uni', 'specialties', institute],
-		queryFn: async () => (await AdminService.getFilterOptions(institute)).data,
-		...defaultQueryOptions,
-		enabled: Boolean(institute)
-	});
-
-    useEffect(() =>{
-        setSpecialties(specialtyOptions?.specialties || []);
-    }, [specialtyOptions])
-    
-    const { data: filterOptions, isLoading: loadingOptions } = useQuery({
-        queryKey: ['admin', 'student-search'],
-        queryFn: async () => (await AdminService.getStudentSearchOptions()).data,
-        ...defaultQueryOptions,
-        enabled: true
+    const { data: baseOptions } = useQuery({
+        queryKey: ['admin', 'filter-options'],
+        queryFn: async () => (await AdminService.getFilterOptions()).data,
+        enabled: true,
+        ...defaultQueryOptions
     });
+    const instituteOptions = () => baseOptions?.institutes ?? [];
+    const institute =
+        selectedInstitute === undefined
+            ? baseOptions?.institutes.find(option => option.label === DEFAULT_SEARCH_INSTITUTION_NAME)?.value
+            : selectedInstitute;
+
+    const { data: specialtyOptions, isLoading: loadingSpecialties } = useQuery({
+        queryKey: ['admin', 'search-options-uni', 'specialties', institute],
+        queryFn: async () => (await AdminService.getFilterOptions(institute)).data,
+        ...defaultQueryOptions,
+        enabled: Boolean(institute)
+    });
+
+    useEffect(() => {
+        setSpecialties(specialtyOptions?.specialties || []);
+    }, [specialtyOptions]);
+
+    // Пресет требований К–М–Ц: отдельный запрос при выборе темы или проекта
+    const {
+        data: preset,
+        isFetching: loadingPreset,
+        error: presetError
+    } = useQuery({
+        queryKey: ['admin', 'project-preset', mode, mode === 'project' ? selectedProject?.id : theme],
+        queryFn: async () =>
+            (await ProjectService.getProjectPresets(mode === 'project' ? { projectId: selectedProject.id } : { theme }))?.data,
+        enabled: (mode === 'theme' && Boolean(theme)) || (mode === 'project' && Boolean(selectedProject)),
+        ...defaultQueryOptions
+    });
+
     const searchItems = () => [
         {
             key: 'competencies',
@@ -88,52 +128,99 @@ function SearchPanel({ onApply, loading }) {
             }))
         },
         {
-            key: 'sphere',
-            name: 'Сфера',
-            items: [
-                {
-                    value: 'interests',
-                    label: 'Интересы',
-                    type: 'multiple',
-                    options: filterOptions?.interests || []
-                },
-                {
-                    value: 'specialty',
-                    label: 'Специальность',
-                    type: 'multiple',
-                    options: specialties || []
-                }
-            ]
-        },
-        {
             key: 'extra',
-            name: 'Дополнительно',
+            name: 'Курс',
             items: [
                 {
                     value: 'course',
-                    label: 'Курс',
+                    label: '',
                     type: 'multiple',
-                    options: [1, 2, 3, 4].map(c => ({value: c, label: c.toString()})),
+                    options: [1, 2, 3, 4].map(c => ({ value: c, label: c.toString() }))
                 }
             ]
-        },
+        }
     ];
     const [checked, setChecked] = useState(() => Object.fromEntries(searchItems().map(item => [item.key, false])));
-	
-    const disabled = () => Object.values(checked).every(item => item === false);
+
+    const hasCriteria = Object.values(checked).some(Boolean);
     const [values, setValues] = useState(() =>
         Object.fromEntries(
             searchItems().map(item => [
                 item.key,
-                Object.fromEntries(
-                    item.items.map(option => [
-                        option.value,
-                        option.type === 'multiple' ? [] : null
-                    ])
-                )
+                Object.fromEntries(item.items.map(option => [option.value, option.type === 'multiple' ? [] : null]))
             ])
         )
     );
+
+    // Пресет только заполняет форму: дальше пользователь корректирует значения
+    function applyPreset(requirements, replace = false) {
+        setValues(prev => {
+            const next = { ...prev };
+            for (const group of PRESET_GROUPS) {
+                const presetValues = requirements?.[group] ?? {};
+                next[group] = {
+                    ...(replace ? {} : prev[group]),
+                    ...(group === 'motivators'
+                        ? Object.fromEntries(
+                              Object.entries(presetValues).map(([code, level]) => [code, PRESET_MOTIVATOR_LEVELS[level] ?? level])
+                          )
+                        : presetValues)
+                };
+            }
+            return next;
+        });
+
+        setChecked(prev => {
+            const next = { ...prev };
+            for (const group of PRESET_GROUPS) {
+                const hasValues = Object.keys(requirements?.[group] ?? {}).length > 0;
+                if (hasValues || replace) next[group] = hasValues;
+            }
+            return next;
+        });
+    }
+
+    useEffect(() => {
+        if (preset?.requirements) {
+            applyPreset(preset.requirements);
+            setShowDetails(true);
+        }
+    }, [preset]);
+
+    function resetDetailFilters() {
+        setChecked(Object.fromEntries(searchItems().map(item => [item.key, false])));
+        setValues(
+            Object.fromEntries(
+                searchItems().map(item => [
+                    item.key,
+                    Object.fromEntries(item.items.map(option => [option.value, option.type === 'multiple' ? [] : null]))
+                ])
+            )
+        );
+    }
+
+    function onChangeMode(value) {
+        setMode(value || null);
+        setTheme(null);
+        setSelectedProject(null);
+        setProjectInput(null);
+        resetDetailFilters();
+        if (value === 'free') {
+            setShowDetails(true);
+        }
+    }
+
+    function handleSourceAnalysis(analysis) {
+        setProjectInput(analysis.project_input);
+        applyPreset(analysis.requirements, true);
+        setShowDetails(true);
+    }
+
+    function handleSourceInputChange(input) {
+        setProjectInput(input);
+        if (!input) resetDetailFilters();
+    }
+
     function toggleItem(key) {
         setChecked(prev => ({
             ...prev,
@@ -152,128 +239,223 @@ function SearchPanel({ onApply, loading }) {
     }
 
     function handleApply() {
-        const result = Object.fromEntries(
-            searchItems().map(item => [
-                item.key,
-                {
-                    enabled: checked[item.key],
-                    values: values[item.key]
-                }
-            ])
-        );
+        setShowDetails(false);
+        const result = Object.fromEntries(searchItems().map(item => [item.key, { enabled: checked[item.key], values: values[item.key] }]));
 
-        onApply?.(result);
+        onApply?.({
+            ...result,
+            institute,
+            projectId: mode === 'project' ? selectedProject?.id : undefined,
+            projectTitle: mode === 'project' ? selectedProject?.title : projectInput?.title,
+            projectInput: isTextSource ? projectInput : undefined
+        });
+    }
+
+    const canShowDetails = Boolean(
+        mode && (mode !== 'theme' || theme) && (mode !== 'project' || selectedProject) && (!isTextSource || sourceReady)
+    );
+    const canApply = Boolean(institute && (isTextSource ? sourceReady : canShowDetails && (selectedProject || hasCriteria)));
+
+    function renderItem(item) {
+        return (
+            <div
+                className={`searchItem ${checked[item.key] ? 'searchItem--active' : ''} ${item.key === 'extra' ? 'searchItem--extra' : ''}`}
+                key={item.key}
+            >
+                <div className="searchItem__main">
+                    <label className="searchItem__checkbox">
+                        <input
+                            type="checkbox"
+                            checked={checked[item.key]}
+                            onChange={() => toggleItem(item.key)}
+                            disabled={!institute}
+                        />
+
+                        <span className="searchItem__checkmark" />
+
+                        <span className="searchItem__title">{item.name}</span>
+                    </label>
+                </div>
+
+                {checked[item.key] && (
+                    <div className="searchItem__options">
+                        {item.items.length > 0 ? (
+                            item.items.map(option => (
+                                <div
+                                    className="itemOption"
+                                    key={option.value}
+                                >
+                                    {option.label && (
+                                        <span
+                                            className="itemOption__label"
+                                            title={option.label}
+                                        >
+                                            {option.label}
+                                        </span>
+                                    )}
+
+                                    {option.type === 'multiple' ? (
+                                        <Select
+                                            mode="multiple"
+                                            style={{ width: 200 }}
+                                            allowClear
+                                            showSearch
+                                            maxTagCount={'responsive'}
+                                            placeholder="Выберите значения..."
+                                            className="itemOption__select"
+                                            value={values[item.key][option.value] || []}
+                                            options={option.options}
+                                            filterOptions="label"
+                                            loading={option.value === 'specialty' ? loadingSpecialties : false}
+                                            onChange={selected => onChangeItems(item.key, option.value, selected)}
+                                            notFoundContent="Ничего не найдено"
+                                            getPopupContainer={trigger => trigger.parentElement}
+                                        />
+                                    ) : (
+                                        <Select
+                                            allowClear
+                                            placeholder="Не выбрано"
+                                            className="itemOption__select"
+                                            value={values[item.key][option.value] ?? ''}
+                                            onChange={value => onChangeItems(item.key, option.value, value || null)}
+                                            notFoundContent="Ничего не найдено"
+                                            getPopupContainer={trigger => trigger.parentElement}
+                                            options={item.options}
+                                        />
+                                    )}
+                                </div>
+                            ))
+                        ) : (
+                            <span className="searchItem__empty">Нет доступных параметров</span>
+                        )}
+                    </div>
+                )}
+            </div>
+        );
     }
 
     return (
         <div className="searchPanel">
             <div className="searchPanel__content">
-                <div className='input_institute'>
-                    <span className='input_institute_label'>ВУЗ</span>
-                    <Select 
-						showSearch
+                <div className="input_institute">
+                    <span className="input_institute_label">ВУЗ</span>
+                    <Select
+                        style={{ maxWidth: 380 }}
+                        showSearch
                         placeholder="Выберите Вуз"
                         className="itemOption__select"
                         value={institute ?? ''}
-                        onChange={value => { 
-									setInstitute(value); 
-									setValues(prev => ({
-										...prev,
-										sphere: {
-											...prev.sphere,
-											specialty: []
-										}}));
-								}}
+                        onChange={value => {
+                            setInstitute(value);
+                            setValues(prev => ({
+                                ...prev,
+                                sphere: {
+                                    ...prev.sphere,
+                                    specialty: []
+                                }
+                            }));
+                        }}
                         notFoundContent="Ничего не найдено"
                         getPopupContainer={trigger => trigger.parentElement}
                         options={instituteOptions()}
-                        status={!institute ? "error" : undefined}
-                        prefix={!institute ? "*" : undefined}
+                        status={!institute ? 'error' : undefined}
+                        prefix={!institute ? '*' : undefined}
+                        optionFilterProp="label"
                     />
                 </div>
-                {searchItems().map(item => (
-                    <div
-                        className={`searchItem ${checked[item.key] ? 'searchItem--active' : ''}`}
-                        key={item.key}
-                    >
-                        <div className="searchItem__main">
-                            <label className="searchItem__checkbox">
-                                <input
-                                    type="checkbox"
-                                    checked={checked[item.key]}
-                                    onChange={() => toggleItem(item.key)}
-                                    disabled={!institute}
-                                />
-
-                                <span className="searchItem__checkmark" />
-
-                                <span className="searchItem__title">{item.name}</span>
-                            </label>
-                        </div>
-
-                        {checked[item.key] && (
-                            <div className="searchItem__options">
-                                {item.items.length > 0 ? (
-                                    item.items.map(option => (
-                                        <div
-                                            className="itemOption"
-                                            key={option.value}
-                                        >
-                                            <span
-                                                className="itemOption__label"
-                                                title={option.label}
-                                            >
-                                                {option.label}
-                                            </span>
-
-                                            {option.type === 'multiple' ? (
-                                                <Select
-                                                    mode="multiple"
-                                                    allowClear
-                                                    showSearch
-                                                    maxTagCount={4}
-                                                    placeholder="Выберите значения..."
-                                                    className="itemOption__select"
-                                                    value={values[item.key][option.value] || []}
-                                                    options={option.options}
-                                                    filterOptions='label'
-                                                    loading={option.value === 'specialty' ? loadingSpecialties : loadingOptions}
-                                                    onChange={selected => onChangeItems(item.key, option.value, selected)}
-                                                    notFoundContent="Ничего не найдено"
-                                                    getPopupContainer={trigger => trigger.parentElement}
-                                                />
-                                            ) : (
-                                                <Select
-                                                    allowClear
-                                                    placeholder="Не выбрано"
-                                                    className="itemOption__select"
-                                                    value={values[item.key][option.value] ?? ''}
-                                                    onChange={value => onChangeItems(item.key, option.value, value || null)}
-                                                    notFoundContent="Ничего не найдено"
-                                                    getPopupContainer={trigger => trigger.parentElement}
-                                                    options={item.options}
-                                                />
-                                            )}
-                                        </div>
-                                    ))
-                                ) : (
-                                    <span className="searchItem__empty">Нет доступных параметров</span>
-                                )}
-                            </div>
+                <div className="input_institute">
+                    <span className="input_institute_label">Режим поиска</span>
+                    <Select
+                        style={{ maxWidth: 380 }}
+                        placeholder="Свободный выбор"
+                        className="itemOption__select"
+                        value={mode ?? undefined}
+                        onChange={onChangeMode}
+                        options={SEARCH_MODES}
+                        getPopupContainer={trigger => trigger.parentElement}
+                    />
+                </div>
+                {mode === 'theme' && (
+                    <div className="input_institute">
+                        <span className="input_institute_label">Категория Добро.рф</span>
+                        <Select
+                            style={{ maxWidth: 380 }}
+                            showSearch
+                            placeholder="Выберите категорию"
+                            className="itemOption__select"
+                            value={theme ?? undefined}
+                            onChange={value => {
+                                setTheme(value || null);
+                                resetDetailFilters();
+                            }}
+                            options={DOBRO_THEMES}
+                            optionFilterProp="label"
+                            loading={loadingPreset}
+                            getPopupContainer={trigger => trigger.parentElement}
+                        />
+                    </div>
+                )}
+                {mode === 'project' && (
+                    <div className="input_institute">
+                        <span className="input_institute_label">Проект Добро.рф</span>
+                        <ProjectSelect
+                            selectWidth={380}
+                            value={selectedProject}
+                            onChange={project => {
+                                setSelectedProject(project);
+                                resetDetailFilters();
+                            }}
+                        />
+                    </div>
+                )}
+                {isTextSource && (
+                    <ProjectSourceInput
+                        key={mode}
+                        mode={mode}
+                        onAnalyze={handleSourceAnalysis}
+                        onInputChange={handleSourceInputChange}
+                    />
+                )}
+                {mode === 'project' && selectedProject && (
+                    <div aria-live="polite">
+                        {loadingPreset && <p>Анализируем признаки проекта…</p>}
+                        {presetError && <p role="alert">Не удалось загрузить предварительный анализ проекта.</p>}
+                        {!loadingPreset && preset?.profile?.project_id === selectedProject.id && (
+                            <ProjectFeaturePreview profile={preset.profile} />
                         )}
                     </div>
-                ))}
-            </div>
+                )}
+                {(preset || (isTextSource && projectInput)) && (
+                    <div className="searchPanel__hint">Проверьте предложенные требования. Их можно изменить перед поиском.</div>
+                )}
+                <div
+                    className="searchPanel__bottom"
+                    style={{ justifyContent: canShowDetails ? 'space-between' : 'flex-end' }}
+                >
+                    {canShowDetails && (
+                        <div
+                            className="searchPanel__detailsToggle"
+                            onClick={() => setShowDetails(prev => !prev)}
+                        >
+                            {showDetails ? 'Скрыть дополнительные фильтры' : 'Показать дополнительные фильтры'}
+                            {showDetails ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                        </div>
+                    )}
 
-            <div className="searchPanel__bottom">
-                <Button
-                    text="Применить"
-                    type="accept"
-                    onClick={handleApply}
-					loading={loading}
-					disabled={disabled()}
-					tooltip={disabled() ? 'Выберите параметры' : undefined}
-                />
+                    <Button
+                        text="Применить"
+                        type="accept"
+                        onClick={handleApply}
+                        loading={loading}
+                        disabled={!canApply}
+                        tooltip={!canApply ? 'Выберите параметры' : undefined}
+                    />
+                </div>
+                {canShowDetails &&
+                    showDetails &&
+                    searchItems()
+                        .filter(item => DETAIL_GROUPS.includes(item.key))
+                        .map(renderItem)}
             </div>
         </div>
     );

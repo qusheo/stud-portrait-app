@@ -8,6 +8,10 @@ export interface StudentRequirementsInput {
     requirements?: Partial<Record<RequirementCategory, Record<string, RequirementLevel>>>;
     specialtyIds?: number[];
     courses?: number[];
+    /** ВУЗ (название учреждения) — первый фильтр, поиск только в его контуре */
+    institution?: number;
+    /** Проект Добро.рф: добавляет оценки по интересам и специальности */
+    projectId?: number;
     limit?: number;
     offset?: number;
 }
@@ -53,10 +57,7 @@ class StudentService extends BaseService {
      * Получение списка студентов
      */
     getStudentsList(search = '', limit = 50, studentId = null) {
-    return this.request(
-        () => Api.getStudentsList(search, limit, studentId),
-        'Ошибка загрузки списка студентов'
-    );
+        return this.request(() => Api.getStudentsList(search, limit, studentId), 'Ошибка загрузки списка студентов');
     }
 
     /**
@@ -91,26 +92,16 @@ class StudentService extends BaseService {
     }
 
     getStudentByRequirements(input: StudentRequirementsInput = {}) {
-        return this.request(
-            () => Api.getStudentByRequirements(input),
-            'Ошибка поиска студентов'
-        );
+        return this.request(() => Api.getStudentByRequirements(input), 'Ошибка поиска студентов');
     }
 
-	getStudentInterests(studentId: number | string) {
-		return this.request(
-			() => Api.getStudentInterests(studentId),
-			'Ошибка загрузки интересов'
-		);
-	}
+    getStudentInterests(studentId: number | string) {
+        return this.request(() => Api.getStudentInterests(studentId), 'Ошибка загрузки интересов');
+    }
 
-	updateStudentInterests(studentId: number | string, changes: any) {
-		return this.request(
-			() => Api.updateStudentInterests(studentId, changes),
-			'Ошибка сохранения интересов'
-		);
-	}
-
+    updateStudentInterests(studentId: number | string, changes: any) {
+        return this.request(() => Api.updateStudentInterests(studentId, changes), 'Ошибка сохранения интересов');
+    }
 }
 
 export default new StudentService();

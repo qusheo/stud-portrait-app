@@ -352,3 +352,48 @@ TEACHER_FIELDS = {
 class ScientificActivity:
     PAGE_SIZE = 20
     TOPIC_LIMIT = 20
+
+
+class SyntheticStudentProfiles:
+    """Параметры синтетического наполнения, не психометрическая модель."""
+
+    SEED = 20261203
+    BATCH_SIZE = 500
+    SCORE_MIN = 200
+    SCORE_MAX = 800
+    MOTIVATOR_CENTER = 500
+    MOTIVATOR_SPREAD = 300
+    VALUE_NOISE = 70
+    MOTIVATOR_VALUE_EFFECT = 160
+    SPECIALTY_INTEREST_BOOST = 8
+    MOTIVATOR_INTEREST_EFFECT = 1.4
+    # Вероятность группы, включительный диапазон числа интересов.
+    INTEREST_COUNTS = ((0.2, (1, 2)), (0.7, (3, 4)), (0.1, (5, 7)))
+    # Средний уровень и мотиваторы, повышающие его при генерации.
+    VALUE_RULES = {
+        RsvValues.HONEST_JUST: (550, (RsvMotivators.ALTRUISM, RsvMotivators.COOPERATION, RsvMotivators.PURPOSE)),
+        RsvValues.HUMANISM: (540, (RsvMotivators.ALTRUISM, RsvMotivators.RELATION, RsvMotivators.COOPERATION)),
+        RsvValues.PATRIOTISM: (320, (RsvMotivators.TRADITION, RsvMotivators.AFFILIATION, RsvMotivators.PURPOSE)),
+        RsvValues.FAMILY: (580, (RsvMotivators.RELATION, RsvMotivators.STABILITY, RsvMotivators.TRADITION)),
+        RsvValues.HEALTH: (650, (RsvMotivators.WORK_CONDIT, RsvMotivators.STABILITY, RsvMotivators.SELF_DEVELOP)),
+        RsvValues.ENVIRONMENT: (500, (RsvMotivators.ALTRUISM, RsvMotivators.PURPOSE, RsvMotivators.COOPERATION)),
+    }
+    INTEREST_MOTIVATORS = {
+        'social': (RsvMotivators.ALTRUISM, RsvMotivators.COOPERATION),
+        'education': (RsvMotivators.SELF_DEVELOP, RsvMotivators.PURPOSE),
+        'ecology': (RsvMotivators.ALTRUISM, RsvMotivators.PURPOSE),
+        'health_sport': (RsvMotivators.SELF_DEVELOP, RsvMotivators.WORK_CONDIT),
+        'culture': (RsvMotivators.CREATIVITY, RsvMotivators.TRADITION),
+        'media': (RsvMotivators.CREATIVITY, RsvMotivators.RECOGNITION),
+        'technology': (RsvMotivators.CHALLENGE, RsvMotivators.AUTONOMY, RsvMotivators.SELF_DEVELOP),
+        'business': (RsvMotivators.CAREER, RsvMotivators.SALARY, RsvMotivators.MARAGEMENT),
+        'society': (RsvMotivators.COOPERATION, RsvMotivators.AFFILIATION, RsvMotivators.PURPOSE),
+        'events': (RsvMotivators.MARAGEMENT, RsvMotivators.RELATION, RsvMotivators.RECOGNITION),
+    }
+    INTEREST_MOTIVATOR_OVERRIDES = {
+        'sports': (RsvMotivators.CHALLENGE, RsvMotivators.SELF_DEVELOP),
+        'psychological_support': (RsvMotivators.ALTRUISM, RsvMotivators.RELATION),
+        'social_entrepreneurship': (RsvMotivators.ALTRUISM, RsvMotivators.MARAGEMENT),
+        'teaching_mentoring': (RsvMotivators.ALTRUISM, RsvMotivators.SELF_DEVELOP),
+    }
+

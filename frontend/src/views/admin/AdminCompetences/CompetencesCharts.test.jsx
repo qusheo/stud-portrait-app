@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { BarChartByYears, CompRadar, CompetencyTable, CompetencyTable_course, CompetencyTrendLine } from './CompetencesCharts.jsx';
+import { AdminService } from '@services';
+import { downloadExcelWorkbook } from '@utils/utilities';
 
 vi.mock('recharts', () => {
     const Container = ({ children }) => <div>{children}</div>;
@@ -158,5 +160,28 @@ describe('графики компетенций', () => {
 
         await waitFor(() => expect(button).toHaveAttribute('aria-busy', 'false'));
         expect(button).toBeEnabled();
+    });
+
+    it('выгружает названия фильтров вместо их ID', async () => {
+        const options = vi.spyOn(AdminService, 'getFilterOptions').mockResolvedValue({
+            data: {
+                institutes: [{ value: 42, label: 'ТюмГУ' }],
+                specialties: [{ value: 17, label: 'Информатика' }]
+            }
+        });
+        try {
+            render(
+                <CompetencyTable_course
+                    data={radar}
+                    filters={{ institute: 42, specialty: 17, year: '2023/2024' }}
+                />
+            );
+            fireEvent.click(screen.getByRole('button', { name: 'Скачать' }));
+            await waitFor(() => expect(downloadExcelWorkbook).toHaveBeenCalled());
+            const workbook = downloadExcelWorkbook.mock.calls[0][0];
+            expect(workbook.worksheets[0].getCell('A1').value).toBe('ТюмГУ, Информатика 2023/2024 учебный год');
+        } finally {
+            options.mockRestore();
+        }
     });
 });

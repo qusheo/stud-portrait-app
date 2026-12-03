@@ -1,0 +1,22 @@
+.projectFeaturePreview {
+    width: 100%;
+    color: $grey-800;
+    overflow-wrap: anywhere;
+    padding: 12px 8px;
+
+    h3 {
+        margin: 0 0 12px;
+        font-size: 16px;
+    }
+    dl {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+    }
+    dt {
+        font-weight: 600;
+    }
+    dd {
+        margin: 4px 0 0;
+    }
+}

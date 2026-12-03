@@ -5,8 +5,8 @@ type BoxplotGroupBy = 'auto' | 'institution' | 'direction';
 type LgmGroupBy = 'institution' | 'direction';
 type MotivatorGroupBy = 'specialty' | 'course' | 'specialty_course';
 type AnalyticsFilters = {
-    institute?: number | string | null;
-    specialty?: number | string | null;
+    institute?: number | '' | null;
+    specialty?: number | '' | null;
     year?: number | string | null;
 };
 type StudentListFilters = {
@@ -62,8 +62,20 @@ class AdminService extends BaseService {
     /**
      * Опции фильтров
      */
-    getFilterOptions(institute?: number | string) {
+    getFilterOptions(institute?: number | '') {
         return this.request(() => Api.getFilterOptions(institute), 'Ошибка загрузки фильтров');
+    }
+
+    /** Названия выбранных вуза и направления для заголовков выгрузок. */
+    async getFilterDescription(filters: AnalyticsFilters) {
+        if (!filters.institute && !filters.specialty) return '';
+        const { data } = await this.getFilterOptions();
+        return [
+            data.institutes.find(option => option.value === filters.institute)?.label,
+            data.specialties.find(option => option.value === filters.specialty)?.label
+        ]
+            .filter(Boolean)
+            .join(', ');
     }
 
     /**
@@ -73,13 +85,13 @@ class AdminService extends BaseService {
         return this.request(() => Api.getDashboardStats(filters.institute, filters.specialty, filters.year), 'Ошибка загрузки статистики');
     }
 
-    getCompetencyAverageByYears(institute?: number | string, specialty?: number | string) {
+    getCompetencyAverageByYears(institute?: number | '', specialty?: number | '') {
         return this.request(() => Api.getCompetencyAverageByYears(institute, specialty));
     }
     /**
      * Динамика компетенций по курсам
      */
-    getCompetencyTrendByYear(institute?: number | string, specialty?: number | string) {
+    getCompetencyTrendByYear(institute?: number | '', specialty?: number | '') {
         return this.request(() => Api.getCompetencyTrendByYear(institute, specialty), 'Ошибка загрузки динамики компетенций');
     }
 
@@ -109,17 +121,17 @@ class AdminService extends BaseService {
     /**
      * Количество мотиваций
      */
-    getMotivationCounts(institute?: number | string, specialty?: number | string, year?: number | string) {
+    getMotivationCounts(institute?: number | '', specialty?: number | '', year?: number | string) {
         return this.request(() => Api.getMotivationCounts(institute, specialty, year), 'Ошибка загрузки мотиваций');
     }
 
-    getScoresResult(institute?: number | string, specialty?: number | string, year?: number | string) {
+    getScoresResult(institute?: number | '', specialty?: number | '', year?: number | string) {
         return this.request(() => Api.getScoresResult(institute, specialty, year), 'Ошибка загрузки результатов');
     }
 
     getGradesCompetencyCorrelation(
-        institute?: number | string,
-        specialty?: number | string,
+        institute?: number | '',
+        specialty?: number | '',
         year?: number | string,
         discipline?: string,
         competency?: string
