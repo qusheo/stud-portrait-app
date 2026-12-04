@@ -288,6 +288,9 @@ function Dashboard({ data, filters, onYearChange, yearsOptions }) {
         col2_data['header'] = 'Рейтинг ВУЗа';
         col2_data['name'] = 'Топ ' + toFixed(data.col2.uni_place, 1).toString() + '%';
     }
+
+    const emptyCompetencies = data.col3.best.val === 0 && data.col3.worst.val === 0;
+    
     return (
         <div>
             <div className="dashboard-container">
@@ -416,13 +419,14 @@ function Dashboard({ data, filters, onYearChange, yearsOptions }) {
                     {/* Правая колонка */}
                     <div className="col-right">
                         <h4 className="text-s uppercase text-gray-400 font-bold mb-6">Компетенции</h4>
+                        { emptyCompetencies ? <div>Нет данных за этот год</div> :
                         <div style={{ display: 'flex', whiteSpace: 'wrap', gap: '30px', maxWidth: '900px' }}>
                             <Stat
                                 label={`Наиболее развитая. Средний балл: ${data.col3.best.val}`}
                                 value={getLabel(data.col3.best.name)}
                                 isText={true}
                                 prev={
-                                    data.col3.best_prev.val != 0 ? `${getLabel(data.col3.best_prev.name)} (${data.col3.best_prev.val})` : 0
+                                    `${getLabel(data.col3.best_prev.name)} (${data.col3.best_prev.val})`
                                 }
                             />
                             <div style={{ height: 20 }}></div>
@@ -431,12 +435,10 @@ function Dashboard({ data, filters, onYearChange, yearsOptions }) {
                                 value={getLabel(data.col3.worst.name)}
                                 isText={true}
                                 prev={
-                                    data.col3.worst_prev.val != 0
-                                        ? `${getLabel(data.col3.worst_prev.name)} (${data.col3.worst_prev.val})`
-                                        : 0
+                                    `${getLabel(data.col3.worst_prev.name)} (${data.col3.worst_prev.val})`
                                 }
                             />
-                        </div>
+                        </div>}
                         <div className="chart-radar">
                             <CompRadarWithTable
                                 data={data?.radar}
