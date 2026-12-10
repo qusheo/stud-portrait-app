@@ -1,18 +1,12 @@
 import './Button.scss';
 import Tooltip from './Tooltip';
 
-const TYPES = {
-    cancel: 'cancel',
-    common: 'common',
-    accept: 'accept'
-};
-
 /**
  * @description Кнопка с состояниями отключения и загрузки.
  * @param {Object} props Параметры компонента.
  * @param {string} props.text Текст кнопки.
  * @param {Function} props.onClick Обработчик нажатия.
- * @param {string} [props.type] Вариант оформления.
+ * @param {'common'|'cancel'|'accept'|'blue'|'green'|'text'} [props.type='common'] Вариант оформления; text — без фона и рамки.
  * @param {boolean} [props.disabled=false] Отключает нажатие.
  * @param {boolean} [props.loading=false] Показывает лоадер и блокирует нажатие.
  * @param {string} [props.tooltip] Текст всплывающей подсказки.

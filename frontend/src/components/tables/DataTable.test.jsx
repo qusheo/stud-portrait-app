@@ -2,6 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import DataTable from './DataTable.jsx';
 import { buildColumnFilter, buildTableColumns } from './buildTableFilters';
+import { buildStudentColumns } from '../../views/admin/AdminResults/buildStudentTable';
+import { buildCoursesColumns } from '../../views/admin/AdminCourses/buildCoursesTable';
+import { buildColumns as buildTeacherColumns } from '../../views/admin/AdminTeachers/buildTeachersTable';
+import { buildTargetSearchColumns } from '../../views/admin/AdminTargetSearch/buildTargetSearchTable';
 
 const observerInstances = [];
 
@@ -16,9 +20,7 @@ vi.mock('antd', () => ({
                         type="checkbox"
                         checked={value.includes(option.value)}
                         onChange={event => {
-                            const next = event.target.checked
-                                ? [...value, option.value]
-                                : value.filter(item => item !== option.value);
+                            const next = event.target.checked ? [...value, option.value] : value.filter(item => item !== option.value);
                             onChange(next);
                         }}
                     />
@@ -57,6 +59,254 @@ const openFilter = title => {
     return document.querySelector('.data-table__filter-popover');
 };
 
+describe('DataTable: конфигурации и пограничные случаи', () => {
+    it('отображает HTML из данных как текст, не создавая исполняемые элементы', () => {
+        const payload = '<img src=x onerror="alert(1)">';
+        render(
+            <DataTable
+                columns={[{ id: 'name', title: 'Имя' }]}
+                rows={[{ id: 1, name: payload }]}
+                selection={false}
+            />
+        );
+        expect(screen.getByRole('cell').textContent).toBe(payload);
+        expect(document.querySelector('tbody img')).toBeNull();
+    });
+
+    const configurations = [
+        ['курсы', buildCoursesColumns()],
+        ['результаты', buildStudentColumns()],
+        ['преподаватели', buildTeacherColumns()],
+        ['целевой поиск', buildTargetSearchColumns()],
+        ['поиск по проекту', buildTargetSearchColumns({ projectId: 1 })],
+        [
+            'поиск по паспорту со всеми К–М–Ц',
+            buildTargetSearchColumns({
+                projectInput: { text: 'Тема проекта' },
+                competencies: { enabled: true },
+                motivators: { enabled: true },
+                values: { enabled: true }
+            })
+        ]
+    ];
+
+    it.each(configurations)('рендерит конфигурацию %s с отсутствующими значениями и всеми доступными действиями', (name, config) => {
+        const click = vi.fn();
+        const sample = Object.fromEntries(
+            config.map(column => [
+                column.id,
+                column.filterType === 'combined' ? ['Предмет'] : column.results ? 600 : column.filterType === 'number' ? 5 : 'Текст'
+            ])
+        );
+        const sampleRows = [{ ...sample, uid: 'a' }, { uid: 'b' }];
+        render(
+            <DataTable
+                columns={config}
+                rows={sampleRows}
+                rowKey="uid"
+                cellClickHandlers={click}
+                selection={false}
+            />
+        );
+        expect(new Set(config.map(column => column.id)).size).toBe(config.length);
+        expect(screen.getAllByRole('columnheader')).toHaveLength(config.length);
+        expect(document.querySelectorAll('tbody tr')).toHaveLength(2);
+        for (const column of config) {
+            const header = headerFor(column.title);
+            expect(Boolean(header.querySelector('.data-table__sort'))).toBe(Boolean(column.sortable));
+            expect(Boolean(header.querySelector('.data-table__header-button'))).toBe(Boolean(column.filterable));
+            expect(Boolean(header.querySelector('.data-table__search-button'))).toBe(Boolean(column.searchable));
+            expect(header.style.width).toBe(`${column.width}px`);
+        }
+        config.forEach((column, index) => {
+            if (column.contentType === 'number') {
+                expect(document.querySelectorAll('tbody tr:first-child td')[index]).toHaveStyle({ fontSize: '12px', fontFamily: 'Ebrima' });
+            }
+        });
+        document.querySelectorAll('tbody tr:first-child .data-table__cell--clickable').forEach(cell => fireEvent.click(cell));
+        expect(click).toHaveBeenCalledTimes(config.filter(column => column.clickable).length);
+    });
+
+    it.each(
+        [true, false].flatMap(selection =>
+            [true, false].flatMap(cellWrap =>
+                [true, false].flatMap(tooltip => [true, false].map(clickable => ({ selection, cellWrap, tooltip, clickable })))
+            )
+        )
+    )(
+        'поддерживает совместно selection=$selection wrap=$cellWrap tooltip=$tooltip clickable=$clickable',
+        ({ selection, cellWrap, tooltip, clickable }) => {
+            vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+            vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(80);
+            const click = vi.fn();
+            render(
+                <DataTable
+                    columns={[{ id: 'name', title: 'Имя', width: 80, cellWrap, tooltip, clickable }]}
+                    rows={[{ id: 1, name: 'Очень длинное имя' }]}
+                    selection={selection}
+                    cellClickHandlers={click}
+                />
+            );
+            const cell = document.querySelector('td.data-table__cell');
+            expect(cell.classList.contains('data-table__cell--wrap')).toBe(cellWrap);
+            expect(cell.getAttribute('title')).toBe(cellWrap ? null : 'Очень длинное имя');
+            expect(headerFor('Имя').querySelector('.data-table__header-title').getAttribute('title')).toBe(tooltip ? 'Имя' : null);
+            expect(screen.queryAllByRole('checkbox')).toHaveLength(selection ? 2 : 0);
+            fireEvent.click(cell);
+            expect(click).toHaveBeenCalledTimes(clickable ? 1 : 0);
+            vi.restoreAllMocks();
+        }
+    );
+
+    it.each([
+        [null, '-', ''],
+        [undefined, '-', ''],
+        ['', '-', ''],
+        [0, '-', ''],
+        ['0', '-', ''],
+        [199, '199', ''],
+        [200, '200', 'red'],
+        [399, '399', 'red'],
+        [400, '400', 'yellow'],
+        [599, '599', 'yellow'],
+        [600, '600', 'green'],
+        ['800', '800', 'green']
+    ])('отображает результат %s как %s с категорией %s', (score, text, color) => {
+        render(
+            <DataTable
+                columns={[{ id: 'score', title: 'Балл', results: true }]}
+                rows={[{ id: 1, score }]}
+                selection={false}
+            />
+        );
+        const cell = screen.getByRole('cell');
+        expect(cell.textContent).toBe(text);
+        for (const category of ['red', 'yellow', 'green']) {
+            expect(cell.classList.contains(`data-table__cell--${category}`)).toBe(category === color);
+        }
+    });
+
+    it('числовой фильтр отличает ноль от пропуска, некорректного числа и пустой строки', () => {
+        const data = [0, '0', null, undefined, '', 'ошибка', 2].map((score, id) => ({ id, name: `Строка ${id}`, score }));
+        render(
+            <DataTable
+                columns={columns}
+                rows={data}
+            />
+        );
+        const panel = openFilter('Баллы');
+        fireEvent.change(panel.querySelector('input'), { target: { value: '0' } });
+        expect(rowNames()).toEqual(['Строка 0', 'Строка 1']);
+        fireEvent.change(panel.querySelector('input'), { target: { value: '' } });
+        expect(rowNames()).toHaveLength(data.length);
+    });
+
+    it('выбор всех охватывает отфильтрованные строки за пределами первой страницы и сохраняет скрытый выбор', () => {
+        const onSelectionChange = vi.fn();
+        render(
+            <DataTable
+                columns={columns}
+                rows={rows}
+                pageSize={1}
+                onSelectionChange={onSelectionChange}
+            />
+        );
+        selectFirstRow();
+        const panel = openFilter('Категория');
+        fireEvent.change(panel.querySelector('select'), { target: { value: 'Б' } });
+        fireEvent.click(document.querySelector('thead input'));
+        expect(onSelectionChange).toHaveBeenLastCalledWith([rows[0], rows[1]]);
+        fireEvent.click(document.querySelector('thead input'));
+        expect(onSelectionChange).toHaveBeenLastCalledWith([rows[0]]);
+        fireEvent.click(screen.getByRole('button', { name: 'Сбросить' }));
+        fireEvent.click(document.querySelector('thead input'));
+        expect(onSelectionChange).toHaveBeenLastCalledWith(rows);
+    });
+
+    it('обновляет пагинацию после смены поиска, строк и размера страницы', () => {
+        const data = Array.from({ length: 10 }, (_, id) => ({ id, name: `Студент ${id}` }));
+        const props = { columns: [columns[0]], rows: data, selection: false, pageSize: 2 };
+        const { rerender } = render(<DataTable {...props} />);
+        act(() => observerInstances.at(-1).callback([{ isIntersecting: true }]));
+        expect(rowNames()).toHaveLength(4);
+        fireEvent.click(headerFor('Имя').querySelector('.data-table__search-button'));
+        fireEvent.change(screen.getByPlaceholderText('Поиск...'), { target: { value: 'Студент' } });
+        expect(rowNames()).toHaveLength(2);
+        rerender(
+            <DataTable
+                {...props}
+                pageSize={3}
+            />
+        );
+        expect(rowNames()).toHaveLength(3);
+        rerender(
+            <DataTable
+                {...props}
+                rows={[{ id: 90, name: 'Студент новый' }]}
+            />
+        );
+        expect(rowNames()).toEqual(['Студент новый']);
+    });
+
+    it('синхронизирует внешний сброс выбора и новые объекты с теми же ID', () => {
+        const onSelectionChange = vi.fn();
+        const props = { columns, rows, onSelectionChange, _selectedRows: [rows[1]] };
+        const { rerender } = render(<DataTable {...props} />);
+        rerender(
+            <DataTable
+                {...props}
+                rows={rows.map(row => ({ ...row }))}
+                _selectedRows={[{ ...rows[1] }]}
+            />
+        );
+        expect(document.querySelectorAll('.data-table__row--selected')).toHaveLength(1);
+        rerender(
+            <DataTable
+                {...props}
+                _selectedRows={[]}
+            />
+        );
+        expect(document.querySelectorAll('.data-table__row--selected')).toHaveLength(0);
+        expect(onSelectionChange).not.toHaveBeenCalled();
+    });
+
+    it('сохраняет фильтр при клике в Ant popup, закрывает при размонтировании и не вызывает обработчик отсутствующей колонки', () => {
+        const { unmount } = render(
+            <DataTable
+                columns={columns}
+                rows={rows}
+            />
+        );
+        openFilter('Дисциплины');
+        const dropdown = document.createElement('div');
+        dropdown.className = 'ant-select-dropdown';
+        document.body.appendChild(dropdown);
+        fireEvent.mouseDown(dropdown);
+        expect(document.querySelector('.data-table__filter-popover')).toBeInTheDocument();
+        expect(() => fireEvent.click(document.querySelector('.data-table__cell--clickable'))).not.toThrow();
+        unmount();
+        expect(document.querySelector('.data-table__filter-popover')).not.toBeInTheDocument();
+        dropdown.remove();
+    });
+
+    it('не помечает пустой множественный фильтр как активный', () => {
+        render(
+            <DataTable
+                columns={columns}
+                rows={rows}
+            />
+        );
+        const panel = openFilter('Дисциплины');
+        fireEvent.change(panel.querySelector('.data-table__filter-combined > select'), { target: { value: 'text' } });
+        expect(rowNames()).toHaveLength(rows.length);
+        expect(headerFor('Дисциплины').querySelector('.data-table__header-button')).not.toHaveClass('data-table__header-button--active');
+    });
+});
+
+function selectFirstRow() {
+    fireEvent.click(document.querySelector('tbody input'));
+}
+
 beforeEach(() => {
     observerInstances.length = 0;
     class MockIntersectionObserver {
@@ -84,6 +334,30 @@ afterEach(() => {
 });
 
 describe('buildColumnFilter', () => {
+    it('не теряет 0, исключает пустые значения и не меняет исходные строки и конфигурацию', () => {
+        const config = Object.freeze({ id: 'value', title: 'Значение', filterable: true });
+        const data = Object.freeze([0, null, undefined, '', 0, 'Текст'].map(value => Object.freeze({ value })));
+        expect(buildColumnFilter(config, data).options).toEqual([
+            { value: 0, label: '0' },
+            { value: 'Текст', label: 'Текст' }
+        ]);
+        expect(buildTableColumns([config], data)[0]).not.toBe(config);
+        expect(config).not.toHaveProperty('filter');
+    });
+
+    it('combined игнорирует не-массивы, удаляет дубликаты и пустые элементы', () => {
+        const filter = buildColumnFilter({ id: 'subjects', filterable: true, filterType: 'combined' }, [
+            { subjects: null },
+            { subjects: 'Некорректный массив' },
+            {},
+            { subjects: ['Физика', '', null, undefined, 'Физика', 'Алгебра'] }
+        ]);
+        expect(filter.options).toEqual([
+            { value: 'Алгебра', label: 'Алгебра' },
+            { value: 'Физика', label: 'Физика' }
+        ]);
+    });
+
     it('возвращает null для нефильтруемой колонки', () => {
         expect(buildColumnFilter({ id: 'name', filterable: false }, rows)).toBeNull();
     });

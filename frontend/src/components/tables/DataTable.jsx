@@ -29,7 +29,7 @@ const FilterPanel = ({ column, handleFilterChange, filters, clearFilter }) => {
                             handleFilterChange(column.id, {
                                 mode: event.target.value,
                                 value: event.target.value === 'text' ? [] : '',
-                                operator: '=',
+                                operator: '='
                             })
                         }
                     >
@@ -43,12 +43,15 @@ const FilterPanel = ({ column, handleFilterChange, filters, clearFilter }) => {
                                 value={filters[column.id]?.operator ?? '='}
                                 onChange={event =>
                                     handleFilterChange(column.id, {
-                                        operator: event.target.value,
+                                        operator: event.target.value
                                     })
                                 }
                             >
                                 {column.filter.operators?.map(operator => (
-                                    <option key={operator} value={operator}>
+                                    <option
+                                        key={operator}
+                                        value={operator}
+                                    >
                                         {operator}
                                     </option>
                                 ))}
@@ -60,7 +63,7 @@ const FilterPanel = ({ column, handleFilterChange, filters, clearFilter }) => {
                                 placeholder="Количество"
                                 onChange={event =>
                                     handleFilterChange(column.id, {
-                                        value: event.target.value,
+                                        value: event.target.value
                                     })
                                 }
                             />
@@ -77,7 +80,7 @@ const FilterPanel = ({ column, handleFilterChange, filters, clearFilter }) => {
                             optionFilterProp="label"
                             onChange={value =>
                                 handleFilterChange(column.id, {
-                                    value,
+                                    value
                                 })
                             }
                             getPopupContainer={() => document.body}
@@ -197,6 +200,7 @@ const TableCell = ({ content, wrap, ...rest }) => {
  * @description Таблица данных с поиском, фильтрами, сортировкой, выбором строк и постраничной загрузкой.
  * @param {Object} props Параметры компонента.
  * @param {Array} [props.columns=[]] Конфигурация колонок.
+ * @param {'text'|'number'|'percentage'} [props.columns[].contentType] Формат ячейки; percentage принимает числа 0–100 и задаёт градиентный фон.
  * @param {Array} [props.rows=[]] Строки таблицы.
  * @param {string} [props.rowKey='id'] Поле уникального идентификатора строки.
  * @param {number} [props.pageSize=50] Количество строк на странице.
@@ -309,12 +313,10 @@ const DataTable = ({
                         const selectedValues = Array.isArray(filterValue.value)
                             ? filterValue.value
                             : filterValue.value != null && filterValue.value !== ''
-                                ? [filterValue.value]
-                                : [];
+                              ? [filterValue.value]
+                              : [];
 
-                        return selectedValues.some(selected =>
-                            value.some(item => String(item) === String(selected))
-                        );
+                        return selectedValues.some(selected => value.some(item => String(item) === String(selected)));
                     }
 
                     const rowValue = value.length;
@@ -424,7 +426,7 @@ const DataTable = ({
     };
 
     const allFilteredSelected = filteredRows.length > 0 && filteredRows.every(row => selectedRowIds.has(getRowId(row)));
-    
+
     const externalSelectedIds = JSON.stringify(_selectedRows.map(row => row[rowKey]));
     useEffect(() => {
         setSelectedRowIds(new Set(JSON.parse(externalSelectedIds)));
@@ -452,7 +454,7 @@ const DataTable = ({
 
     useEffect(() => {
         setVisibleCount(pageSize);
-    }, [filters, sort, rows, pageSize]);
+    }, [filters, search, sort, rows, pageSize]);
 
     useEffect(() => {
         const root = containerRef.current;
@@ -559,6 +561,10 @@ const DataTable = ({
     };
 
     const getCellValue = (value, column) => {
+        // Процентные колонки получают числа в диапазоне 0–100.
+        if (column.contentType === 'percentage') {
+            return typeof value === 'number' && Number.isFinite(value) ? `${value}%` : '—';
+        }
         if (column.filterType === 'combined' && Array.isArray(value)) {
             return value.length;
         }
@@ -632,7 +638,9 @@ const DataTable = ({
                                         {column.filterable && column.filter && (
                                             <div
                                                 className={`data-table__header-button ${
-                                                    filters[column.id]?.value !== undefined && filters[column.id]?.value !== ''
+                                                    filters[column.id]?.value != null &&
+                                                    filters[column.id]?.value !== '' &&
+                                                    (!Array.isArray(filters[column.id]?.value) || filters[column.id].value.length > 0)
                                                         ? 'data-table__header-button--active'
                                                         : ''
                                                 }`}
@@ -752,6 +760,9 @@ const DataTable = ({
                                                 'data-table__cell',
                                                 column.cellWrap ? 'data-table__cell--wrap' : '',
                                                 column.results ? getResultClass(value) : '',
+                                                column.contentType === 'percentage' && typeof value === 'number' && Number.isFinite(value)
+                                                    ? 'data-table__cell--percentage'
+                                                    : '',
                                                 column.clickable ? 'data-table__cell--clickable' : ''
                                             ]
                                                 .filter(Boolean)
@@ -760,7 +771,12 @@ const DataTable = ({
                                                 width: column.width,
                                                 minWidth: column.width,
                                                 maxWidth: column.width,
-                                                ...(column?.contentType === 'number' && { fontsize: 12, fontFamily: 'Ebrima' }),
+                                                ...(column.contentType === 'percentage' &&
+                                                    typeof value === 'number' &&
+                                                    Number.isFinite(value) && {
+                                                        '--percentage': `${Math.min(100, Math.max(0, value))}%`
+                                                    }),
+                                                ...(column?.contentType === 'number' && { fontSize: 12, fontFamily: 'Ebrima' })
                                             }}
                                             onClick={event => handleCellClick(column, row, event)}
                                         />

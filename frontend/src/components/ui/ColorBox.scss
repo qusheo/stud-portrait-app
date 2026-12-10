@@ -1,4 +1,8 @@
 .ColorBox {
+    --result-low-bgr: #{$result-low-bgr};
+    --result-medium-bgr: #{$result-mid-bgr};
+    --result-high-bgr: #{$result-high-bgr};
+
     width: 16px;
     height: 16px;
     border-radius: 3px;

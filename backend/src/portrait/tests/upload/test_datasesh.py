@@ -183,6 +183,35 @@ class ExtractDataTests(BaseTestCase):
         self.assertEqual(payload["filtered_count"], 3)
         self.assertEqual(payload["shown_count"], 1)
 
+    def test_extract_prioritizes_utmn_then_latest_year_before_pagination(self):
+        self.institution.inst_name = 'ФГАОУ ВО "ТЮМЕНСКИЙ ГОСУДАРСТВЕННЫЙ УНИВЕРСИТЕТ" (ТюмГУ)'
+        self.institution.save(update_fields=['inst_name'])
+        other = Institutions.objects.create(inst_name="Другой университет")
+        participant = self.results[0].res_participant
+        other_new = Results.objects.create(
+            res_participant=participant, res_year="2026/2027", res_institution=other
+        )
+        utmn_old = Results.objects.create(
+            res_participant=participant, res_year="2023/2024", res_institution=self.institution
+        )
+        utmn_new = Results.objects.create(
+            res_participant=participant, res_year="2025/2026", res_institution=self.institution
+        )
+        without_institution = Results.objects.create(
+            res_participant=participant, res_year="2025/2026"
+        )
+        expected = [utmn_new, *self.results, utmn_old, other_new, without_institution]
+
+        received_ids = []
+        for start in range(0, len(expected), 2):
+            response = post_json(
+                self.client, "datasesh_extract_data", {"start": start, "end": start + 2}
+            )
+            self.assertEqual(response.status_code, 200)
+            received_ids.extend(row["res_id"] for row in response.json()["results"])
+
+        self.assertEqual(received_ids, [result.res_id for result in expected])
+
     def test_extract_invalid_window(self):
         response = post_json(
             self.client, "datasesh_extract_data", {"start": 5, "end": 2}

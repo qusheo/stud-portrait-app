@@ -1,32 +1,28 @@
+import './AdminResultsView.scss';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import ExcelJS from 'exceljs';
+import { Button as AntButton, InputNumber, Modal, Select } from 'antd';
+import { Plus, X } from 'lucide-react';
 
 import { AdminService } from '@services';
 import { defaultQueryOptions } from '@utils/queryConfig';
-import { COMPETENCIES_NAMES, FIELD_NAMES, MOTIVATORS_NAMES, VALUES_NAMES } from '@constants';
+import { COMPETENCIES_NAMES, FIELD_NAMES, MOTIVATORS_NAMES, RESULTS_SCROLL_PAGE_SIZE, VALUES_NAMES } from '@constants';
 import { downloadExcelWorkbook } from '@utils/utilities';
 import { useAdminStore } from '@utils/store.jsx';
 
-import FlexColumn from '@components/FlexColumn.jsx';
 import FlexRow, { WRAP } from '@components/FlexRow.jsx';
-import LabelledBox from '@components/LabelledBox.jsx';
 import { ModalBody, ModalFooter, useModalWindow } from '@components/ModalWindow.jsx';
 import DataTable from '@components/tables/DataTable';
 import Button from '@components/ui/Button.jsx';
-import ColorBox, { BOX_COLOR } from '@components/ui/ColorBox.jsx';
-import Dropdown from '@components/ui/Dropdown.jsx';
+import ColorBox from '@components/ui/ColorBox.jsx';
 import Label from '@components/ui/Label.jsx';
 import Loading from '@components/ui/Loading.jsx';
-import MultiSelect from '@components/ui/MultiSelect.jsx';
-import NumberField from '@components/ui/NumberField.jsx';
 import { ADMIN_PALETTE } from '@components/ui/palette.js';
-import Select, { Option, OptionGroup } from '@components/ui/Select.jsx';
 import StudentModal from '@components/ui/StudentModal.jsx';
-
+import { toast } from 'react-toastify';
 import { buildStudentColumns } from './buildStudentTable.js';
-import './AdminResultsView.scss';
 
 const BASIC_FIELDS = ['res_year', 'part_gender', 'center', 'institution', 'edu_level', 'res_course_num', 'study_form', 'specialty'];
 
@@ -57,8 +53,8 @@ const NUMERIC_GROUPS = {
 
 const NUMERIC_OPTIONS = Object.entries(NUMERIC_GROUPS).flatMap(([group, fields]) =>
     fields.map(field => ({
-        id: field,
-        name: `${group}: ${FIELD_NAMES[field]}`
+        value: field,
+        label: `${group}: ${FIELD_NAMES[field]}`
     }))
 );
 
@@ -102,7 +98,7 @@ function AdminResultsView() {
     const [groupingColumn, setGroupingColumn] = useState('');
     const navigate = useNavigate();
 
-    const [FiltersModalWindow, , setFiltersModalWindowVisible] = useModalWindow('Фильтры');
+    const [filtersModalVisible, setFiltersModalWindowVisible] = useState(false);
     const [GroupingModalWindow, , setGroupingModalVisible] = useModalWindow('Выбор группировки');
 
     const {
@@ -133,7 +129,7 @@ function AdminResultsView() {
     const handleExportSelected = async () => {
         const selected = rows.filter(row => selectedRows.has(row.res_id));
         if (!selected.length) {
-            alert('Выберите записи для выгрузки (флажки в первом столбце)');
+            toast.warning('Выберите записи для выгрузки');
             return;
         }
 
@@ -166,7 +162,7 @@ function AdminResultsView() {
             await downloadExcelWorkbook(workbook, `selected_results_${new Date().toISOString().split('T')[0]}.xlsx`);
         } catch (error) {
             console.error('Export error:', error);
-            alert('Ошибка при выгрузке данных');
+            toast.error('Ошибка при выгрузке данных');
         } finally {
             setExportLoading(false);
         }
@@ -224,16 +220,11 @@ function AdminResultsView() {
         setResultsView({ filters: [] });
     };
 
-    const canApplyFilters =
-        pendingFilters.length > 0 &&
-        pendingFilters.every(filter =>
-            filter.type === 'basic'
-                ? filter.selectedValues?.length > 0
-                : getFilterFields(filter).length > 0 &&
-                  Number.isFinite(filter.min) &&
-                  Number.isFinite(filter.max) &&
-                  filter.min <= filter.max
-        );
+    const canApplyFilters = pendingFilters.every(filter =>
+        filter.type === 'basic'
+            ? filter.selectedValues?.length > 0
+            : getFilterFields(filter).length > 0 && Number.isFinite(filter.min) && Number.isFinite(filter.max) && filter.min <= filter.max
+    );
 
     const toggleColumn = columnKey => {
         const newHidden = new Set(hiddenColumns);
@@ -262,7 +253,7 @@ function AdminResultsView() {
 
     const handleGrouping = () => {
         if (!selectedRows.size) {
-            alert('Выберите записи для группировки (флажки в первом столбце)');
+            toast.warning('Выберите записи для группировки');
             return;
         }
         setGroupingModalVisible(true);
@@ -270,7 +261,7 @@ function AdminResultsView() {
 
     const handleConfirmGrouping = () => {
         if (!groupingColumn) {
-            alert('Выберите столбец для группировки');
+            toast.warning('Выберите столбец для группировки');
             return;
         }
 
@@ -337,12 +328,6 @@ function AdminResultsView() {
                             disabled={loading}
                             palette={ADMIN_PALETTE.CYAN}
                         />
-                        <Label>
-                            Показано: {results.length} из {totalCount} записей
-                            {filters.length > 0 && ` • Активных фильтров: ${filters.length}`}
-                            {hiddenColumns.size > 0 && ` • Скрыто колонок: ${hiddenColumns.size}`}
-                            {selectedRows.size > 0 && ` • Выбрано: ${selectedRows.size}`}
-                        </Label>
                     </FlexRow>
                 </div>
 
@@ -355,18 +340,19 @@ function AdminResultsView() {
                                     text="Показать все"
                                     onClick={() => setResultsView({ hiddenColumns: [] })}
                                     disabled={loading}
-                                    palette={ADMIN_PALETTE.BLUE}
+                                    type="text"
                                 />
                                 <Button
                                     text="Скрыть все"
                                     onClick={() => setResultsView({ hiddenColumns: COLUMN_ORDER })}
                                     disabled={loading}
-                                    palette={ADMIN_PALETTE.BLUE}
+                                    type="text"
                                 />
                                 <Button
                                     text="✕"
+                                    type="text"
+                                    tooltip="Закрыть"
                                     onClick={() => setShowColumnSelector(false)}
-                                    palette={ADMIN_PALETTE.RED}
                                 />
                             </div>
                         </div>
@@ -418,14 +404,29 @@ function AdminResultsView() {
                         </div>
                     </div>
                 )}
-
-                <div
-                    className="table-container"
-                    style={{ height: 700, paddingBottom: 8 }}
-                >
+                <div className="results-summary">
+                    <Label width="300px">
+                        Колонок: {columns.length - 1}/{COLUMN_ORDER.length} • Показано: {results.length} из {totalCount} записей
+                        {filters.length > 0 && ` • Активных фильтров: ${filters.length}`}
+                        {hiddenColumns.size > 0 && ` • Скрыто колонок: ${hiddenColumns.size}`}
+                        {selectedRows.size > 0 && ` • Выбрано: ${selectedRows.size}`}
+                    </Label>
+                    {hasMore && (
+                        <Button
+                            text={loading ? 'Загрузка...' : 'Загрузить ещё'}
+                            onClick={loadMoreData}
+                            disabled={loading}
+                            palette={ADMIN_PALETTE.BLUE}
+                        />
+                    )}
+                </div>
+                <div className="table-container">
                     {loading && !results.length ? (
                         <div className="loading">
-                            <Loading type="table" title="Загрузка данных..." />
+                            <Loading
+                                type="table"
+                                title="Загрузка данных..."
+                            />
                         </div>
                     ) : (
                         <DataTable
@@ -435,212 +436,184 @@ function AdminResultsView() {
                             cellClickHandlers={setShownStudent}
                             onSelectionChange={selected => setSelectedRows(new Set(selected.map(row => row.res_id)))}
                             _selectedRows={rows.filter(row => selectedRows.has(row.res_id))}
-                            pageSize={20}
+                            pageSize={RESULTS_SCROLL_PAGE_SIZE}
                         />
                     )}
                 </div>
 
-                <FlexRow>
+                <FlexRow className="results-legend">
                     <Label>
-                        <FlexRow gap="20">
-                            <span>↸ Категории результатов:</span>
+                        <FlexRow
+                            gap="20"
+                            wrap={WRAP.DO}
+                        >
+                            <span>Категории результатов:</span>
                             <FlexRow>
-                                <ColorBox color={BOX_COLOR.GREEN} />
+                                <ColorBox type="GREEN" />
                                 <span>Высокий (600-800)</span>
+                                <span>| Мотиватор</span>
                             </FlexRow>
                             <FlexRow>
-                                <ColorBox color={BOX_COLOR.LIME} />
+                                <ColorBox type="YELLOW" />
                                 <span>Средний (400-599)</span>
+                                <span>| Непроявленный</span>
                             </FlexRow>
                             <FlexRow>
-                                <ColorBox color={BOX_COLOR.YELLOW} />
+                                <ColorBox type="RED" />
                                 <span>Базовый (200-399)</span>
+                                <span>| Демотиватор</span>
                             </FlexRow>
                         </FlexRow>
                     </Label>
-
-                    <Label>
-                        Колонок: {columns.length - 1}/{COLUMN_ORDER.length} • Записей: {results.length}
-                        {hasMore && '+'} • Выбрано: {selectedRows.size}
-                    </Label>
-
-                    {hasMore && (
-                        <Button
-                            text={loading ? 'Загрузка...' : 'Загрузить ещё'}
-                            onClick={loadMoreData}
-                            disabled={loading}
-                            palette={ADMIN_PALETTE.BLUE}
-                        />
-                    )}
                 </FlexRow>
             </div>
 
-            <FiltersModalWindow>
-                <ModalBody>
-                    <div className="filters-modal-body">
-                        <FlexRow wrap={WRAP.DO}>
-                            <Dropdown label="+ Добавить фильтр">
-                                <OptionGroup label="Базовые поля">
-                                    {BASIC_FIELDS.map(field => (
-                                        <Option
-                                            key={field}
-                                            value={field}
-                                            label={FIELD_NAMES[field]}
-                                            onClick={addBasicFilter}
-                                        />
-                                    ))}
-                                </OptionGroup>
-                                {Object.entries(NUMERIC_GROUPS).map(([group, fields]) => (
-                                    <OptionGroup
-                                        key={group}
-                                        label={group}
-                                    >
-                                        <Option
-                                            value={group}
-                                            label={`Все: ${group.toLowerCase()}`}
-                                            onClick={addNumericFilter}
-                                        />
-                                        {fields.map(field => (
-                                            <Option
-                                                key={field}
-                                                value={field}
-                                                label={FIELD_NAMES[field]}
-                                                onClick={addNumericFilter}
-                                            />
-                                        ))}
-                                    </OptionGroup>
-                                ))}
-                            </Dropdown>
-                            <Button
-                                text={loading ? 'Загрузка...' : 'Применить'}
+            <Modal
+                title="Фильтры результатов"
+                open={filtersModalVisible}
+                onCancel={() => setFiltersModalWindowVisible(false)}
+                width={720}
+                className="results-filters-modal"
+                footer={
+                    <div className="results-filters-footer">
+                        <AntButton
+                            type="text"
+                            danger
+                            onClick={clearAllFilters}
+                            disabled={loading || (!pendingFilters.length && !filters.length)}
+                        >
+                            Сбросить все
+                        </AntButton>
+                        <div className="results-filters-footer__actions">
+                            <AntButton onClick={() => setFiltersModalWindowVisible(false)}>Отмена</AntButton>
+                            <AntButton
+                                type="primary"
                                 onClick={applyFilters}
                                 disabled={!canApplyFilters || loading}
-                                palette={ADMIN_PALETTE.GREEN}
-                            />
-                            {(pendingFilters.length > 0 || filters.length > 0) && (
-                                <Button
-                                    text="Очистить"
-                                    onClick={clearAllFilters}
-                                    disabled={loading}
-                                    palette={ADMIN_PALETTE.RED}
-                                />
-                            )}
-                        </FlexRow>
-
-                        {pendingFilters.length > 0 && (
-                            <>
-                                <h6>Выбранные фильтры:</h6>
-                                <FlexColumn className="pending-filters-column">
-                                    {pendingFilters.map(filter => (
-                                        <LabelledBox
-                                            key={filter.id}
-                                            label={filter.type === 'basic' ? FIELD_NAMES[filter.field] : getNumericFilterLabel(filter)}
-                                            bordered
-                                        >
-                                            <FlexColumn className="pending-filter">
-                                                <MultiSelect
-                                                    options={filter.type === 'basic' ? availableValues[filter.field] : NUMERIC_OPTIONS}
-                                                    value={filter.type === 'basic' ? filter.selectedValues : getFilterFields(filter)}
-                                                    onChange={values =>
-                                                        updatePendingFilter(
-                                                            filter.id,
-                                                            filter.type === 'basic' ? { selectedValues: values } : { fields: values }
-                                                        )
-                                                    }
-                                                    placeholder={filter.type === 'basic' ? 'Выберите значения' : 'Выберите показатели'}
-                                                    withSearch
-                                                />
-                                                <FlexRow>
-                                                    {filter.type === 'numeric' && (
-                                                        <>
-                                                            <LabelledBox
-                                                                label="От:"
-                                                                nopad
-                                                                inrow
-                                                            >
-                                                                <NumberField
-                                                                    value={filter.min}
-                                                                    min="200"
-                                                                    max="800"
-                                                                    onChange={min => updatePendingFilter(filter.id, { min })}
-                                                                />
-                                                            </LabelledBox>
-                                                            <LabelledBox
-                                                                label="До:"
-                                                                nopad
-                                                                inrow
-                                                            >
-                                                                <NumberField
-                                                                    value={filter.max}
-                                                                    min="200"
-                                                                    max="800"
-                                                                    onChange={max => updatePendingFilter(filter.id, { max })}
-                                                                />
-                                                            </LabelledBox>
-                                                        </>
-                                                    )}
-                                                    <Button
-                                                        text="✕"
-                                                        onClick={() => removePendingFilter(filter.id)}
-                                                        palette={ADMIN_PALETTE.RED}
-                                                    />
-                                                </FlexRow>
-                                            </FlexColumn>
-                                        </LabelledBox>
-                                    ))}
-                                </FlexColumn>
-                            </>
-                        )}
-
-                        {filters.length > 0 && (
-                            <>
-                                <h6>Активные фильтры:</h6>
-                                <FlexRow
-                                    className="active-filters-row"
-                                    wrap={WRAP.DO}
-                                >
-                                    {filters.map(filter => (
-                                        <Label
-                                            key={filter.id}
-                                            text={
-                                                filter.type === 'basic'
-                                                    ? `${FIELD_NAMES[filter.field]}: ${filter.selectedValues.join(', ')}`
-                                                    : `${getNumericFilterLabel(filter)}: ${filter.min}–${filter.max}`
-                                            }
-                                        />
-                                    ))}
-                                </FlexRow>
-                            </>
-                        )}
+                            >
+                                Применить
+                            </AntButton>
+                        </div>
                     </div>
-                </ModalBody>
-                <ModalFooter>
-                    <Button
-                        text="Отмена"
-                        onClick={() => setFiltersModalWindowVisible(false)}
-                        palette={ADMIN_PALETTE.GRAY}
+                }
+            >
+                <div className="results-filters-body">
+                    <Select
+                        className="results-filter-add"
+                        aria-label="Добавить фильтр"
+                        placeholder="Добавить фильтр"
+                        value={null}
+                        showSearch
+                        optionFilterProp="label"
+                        suffixIcon={<Plus size={16} />}
+                        onChange={field => (BASIC_FIELDS.includes(field) ? addBasicFilter(field) : addNumericFilter(field))}
+                        options={[
+                            {
+                                label: 'Основная информация',
+                                options: BASIC_FIELDS.map(field => ({ value: field, label: FIELD_NAMES[field] }))
+                            },
+                            ...Object.entries(NUMERIC_GROUPS).map(([group, fields]) => ({
+                                label: group,
+                                options: [
+                                    { value: group, label: `Все: ${group.toLowerCase()}` },
+                                    ...fields.map(field => ({ value: field, label: FIELD_NAMES[field] }))
+                                ]
+                            }))
+                        ]}
                     />
-                </ModalFooter>
-            </FiltersModalWindow>
+                    {pendingFilters.length ? (
+                        <div className="results-filter-list">
+                            {pendingFilters.map(filter => {
+                                const title = filter.type === 'basic' ? FIELD_NAMES[filter.field] : getNumericFilterLabel(filter);
+                                const labelId = `result-filter-${filter.id}`;
+                                return (
+                                    <div
+                                        key={filter.id}
+                                        className="results-filter-item"
+                                    >
+                                        <div className="results-filter-item__header">
+                                            <label id={labelId}>{title}</label>
+                                            <AntButton
+                                                type="text"
+                                                danger
+                                                icon={<X size={16} />}
+                                                aria-label={`Удалить фильтр: ${title}`}
+                                                onClick={() => removePendingFilter(filter.id)}
+                                            />
+                                        </div>
+                                        <Select
+                                            aria-labelledby={labelId}
+                                            mode="multiple"
+                                            allowClear
+                                            showSearch
+                                            optionFilterProp="label"
+                                            maxTagCount="responsive"
+                                            className="results-filter-select"
+                                            options={
+                                                filter.type === 'basic'
+                                                    ? (availableValues[filter.field] ?? []).map(value => ({ value, label: String(value) }))
+                                                    : NUMERIC_OPTIONS
+                                            }
+                                            value={filter.type === 'basic' ? filter.selectedValues : getFilterFields(filter)}
+                                            onChange={values =>
+                                                updatePendingFilter(
+                                                    filter.id,
+                                                    filter.type === 'basic' ? { selectedValues: values } : { fields: values }
+                                                )
+                                            }
+                                            placeholder={filter.type === 'basic' ? 'Выберите значения' : 'Выберите показатели'}
+                                            notFoundContent="Нет доступных значений"
+                                        />
+                                        {filter.type === 'numeric' && (
+                                            <div className="results-filter-range">
+                                                <label>
+                                                    <span>От</span>
+                                                    <InputNumber
+                                                        aria-label={`От: ${title}`}
+                                                        value={filter.min}
+                                                        min={200}
+                                                        max={800}
+                                                        onChange={min => updatePendingFilter(filter.id, { min })}
+                                                    />
+                                                </label>
+                                                <label>
+                                                    <span>До</span>
+                                                    <InputNumber
+                                                        aria-label={`До: ${title}`}
+                                                        value={filter.max}
+                                                        min={200}
+                                                        max={800}
+                                                        status={filter.min > filter.max ? 'error' : undefined}
+                                                        onChange={max => updatePendingFilter(filter.id, { max })}
+                                                    />
+                                                </label>
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    ) : (
+                        <div className="results-filters-empty">Фильтры не добавлены. Выберите поле в списке выше.</div>
+                    )}
+                </div>
+            </Modal>
 
             <GroupingModalWindow>
                 <ModalBody>
                     <div className="groupping-modal-body">
                         <label>Столбец для группировки:</label>
                         <Select
-                            initValue={groupingColumn}
+                            aria-label="Столбец для группировки"
+                            className="results-grouping-select"
+                            placeholder="Выберите столбец"
+                            value={groupingColumn || undefined}
                             onChange={setGroupingColumn}
-                        >
-                            <OptionGroup label="Базовые поля">
-                                {BASIC_FIELDS.map(field => (
-                                    <Option
-                                        key={field}
-                                        value={field}
-                                        label={FIELD_NAMES[field]}
-                                    />
-                                ))}
-                            </OptionGroup>
-                        </Select>
+                            showSearch
+                            optionFilterProp="label"
+                            options={BASIC_FIELDS.map(field => ({ value: field, label: FIELD_NAMES[field] }))}
+                            getPopupContainer={trigger => trigger.parentElement}
+                        />
                         <p>
                             Выбрано записей: <strong>{selectedRows.size}</strong>
                         </p>

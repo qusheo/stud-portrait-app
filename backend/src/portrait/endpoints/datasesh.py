@@ -5,9 +5,10 @@ import json
 import uuid
 
 from django.core.cache import cache
-from django.db.models import Count, Avg, Min
+from django.db.models import Count, Avg, Min, Case, When, Value, IntegerField
 from django.utils import timezone
 
+from portrait.constants import TYUMEN_STATE_UNIVERSITY_NAME
 from .helpers.common import *
 
 
@@ -205,7 +206,7 @@ def extract_data(request):
         raise ResponseError("Invalid window limits")
 
     results_query = apply_data_view_filters(
-        Results.objects.all().order_by(tRES.ID).select_related(
+        Results.objects.select_related(
             tRES.PARTICIPANT, tRES.CENTER, tRES.INSTITUTION,
             tRES.EDU_LEVEL, tRES.EDU_FORM, tRES.EDU_SPEC
         ),
@@ -213,7 +214,13 @@ def extract_data(request):
     )
 
     filtered_count = results_query.count()
-    results_slice = results_query[start:end]
+    results_slice = results_query.alias(
+        institution_priority=Case(
+            When(res_institution__inst_name=TYUMEN_STATE_UNIVERSITY_NAME, then=Value(0)),
+            default=Value(1),
+            output_field=IntegerField(),
+        )
+    ).order_by('institution_priority', f'-{tRES.YEAR}', tRES.ID)[start:end]
     results_list = [result_to_json(result) for result in results_slice]
 
     return {

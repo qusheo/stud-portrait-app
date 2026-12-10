@@ -159,6 +159,9 @@ class TableCompetenceCenters:
     NAME = 'center_name'
 
 
+TYUMEN_STATE_UNIVERSITY_NAME = 'ФГАОУ ВО "ТЮМЕНСКИЙ ГОСУДАРСТВЕННЫЙ УНИВЕРСИТЕТ" (ТюмГУ)'
+
+
 class TableInstitutions:
     """ Columns of Institutions database table.
     """

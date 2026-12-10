@@ -32,6 +32,29 @@
         inset 0 1px #fff3,
         0 1px 2px #0000000d;
 
+    &-text {
+        @extend .Button;
+
+        background: transparent;
+        color: $grey-600;
+        border: none;
+        box-shadow: none;
+        transition: background-color 0.15s ease;
+
+        &:hover:not(:disabled) {
+            background-color: $grey-100;
+        }
+
+        &:focus-visible {
+            outline: 2px solid $default-blue;
+            outline-offset: 2px;
+        }
+
+        &:disabled {
+            color: $grey-400;
+        }
+    }
+
     &-cancel {
         background-color: rgb(201, 67, 67);
         color: beige;
@@ -44,9 +67,6 @@
         background-color: rgba(195, 206, 222, 0.532);
         color: #707ea3;
         border: solid 1px rgb(178, 185, 212);
-        box-shadow:
-            inset 1px 0px 0px 1px rgba(29, 38, 206, 0.2),
-            0 1px 2px #2187af0d;
         :hover {
             background-color: rgba(152, 178, 217, 0.532);
         }

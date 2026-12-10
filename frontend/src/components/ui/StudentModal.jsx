@@ -137,26 +137,26 @@ function StudentModal({ open, student, onClose }) {
 
                     <div className="StudentModal__scores_mot">
                         <ScoreSection
-                            title="Мотиваторы (600–1000)"
+                            title="Мотиваторы"
                             items={motivators.filter(item => item.score >= 600)}
                             type="motivators"
                         />
 
                         <ScoreSection
-                            title="Непроявленные (400–599)"
+                            title="Непроявленные"
                             items={motivators.filter(item => item.score >= 400 && item.score < 600)}
                             type="unexpressed"
                         />
 
                         <ScoreSection
-                            title="Демотиваторы (200–399)"
+                            title="Демотиваторы"
                             items={motivators.filter(item => item.score >= 200 && item.score < 400)}
                             type="demotivators"
                         />
                     </div>
 
                     <ScoreSection
-                        title="Ценности (600+)"
+                        title="Ценности"
                         items={values.filter(item => item.score >= 600)}
                         type="values"
                     />

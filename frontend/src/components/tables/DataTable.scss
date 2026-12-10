@@ -29,7 +29,7 @@
     }
 
     &__row--selected {
-        .data-table__cell:not(.data-table__cell--red, .data-table__cell--yellow, .data-table__cell--green) {
+        .data-table__cell:not(.data-table__cell--red, .data-table__cell--yellow, .data-table__cell--green, .data-table__cell--percentage) {
             background: #d8e6fccd;
         }
     }
@@ -145,14 +145,19 @@
     }
 
     &__row--selected {
-        .data-table__cell:not(.data-table__cell--red, .data-table__cell--yellow, .data-table__cell--green) {
+        .data-table__cell:not(.data-table__cell--red, .data-table__cell--yellow, .data-table__cell--green, .data-table__cell--percentage) {
             background: #f2f6fc;
         }
     }
 
     &__row {
         &:hover {
-            .data-table__cell:not(.data-table__cell--red, .data-table__cell--yellow, .data-table__cell--green) {
+            .data-table__cell:not(
+                .data-table__cell--red,
+                .data-table__cell--yellow,
+                .data-table__cell--green,
+                .data-table__cell--percentage
+            ) {
                 background: #f0f3f9;
             }
         }
@@ -196,6 +201,12 @@
         &--green {
             background: $result-high-bgr;
         }
+
+        &--percentage {
+            background: color-mix(in srgb, $percentage-background-end var(--percentage, 0%), $percentage-background-start);
+            color: #204b22;
+            font-variant-numeric: tabular-nums;
+        }
     }
 
     &__sentinel {
@@ -232,7 +243,7 @@
     }
 }
 
-.data-table__filter{
+.data-table__filter {
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -251,7 +262,7 @@
     }
     select {
         cursor: pointer;
-        &:hover{
+        &:hover {
             background-color: $grey-100;
         }
     }
@@ -280,14 +291,14 @@
         text-align: center;
     }
 
-    .ant-select{
+    .ant-select {
         width: 100%;
         border: solid 1px $grey-400;
         border-radius: 8px;
         min-width: 150px;
         max-width: 210px;
     }
-    .ant-select-clear{
+    .ant-select-clear {
         top: 6px;
         right: 8px;
     }
@@ -320,6 +331,6 @@
 .ant-select-dropdown {
     z-index: 2100;
 }
-.ant-select-dropdown-list-scrollbar-thumb{
+.ant-select-dropdown-list-scrollbar-thumb {
     background: #b4c5ddc2 !important;
 }

@@ -20,6 +20,9 @@ export const TEACHER_FIELDS = {
     professional_retraining: 'Профессиональная переподготовка'
 };
 
+/** Число строк результатов, добавляемых при прокрутке таблицы. */
+export const RESULTS_SCROLL_PAGE_SIZE = 40;
+
 /** Подписи полей результатов (основные поля + РСВ). */
 export const FIELD_NAMES = {
     // Основные поля

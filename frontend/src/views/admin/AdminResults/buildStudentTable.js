@@ -43,7 +43,7 @@ export const buildStudentColumns = () => {
         title: '№',
         width: 50,
         sortable: true,
-        filterable: true,
+        filterable: false,
         searchable: false,
         tooltip: false,
         clickable: false,

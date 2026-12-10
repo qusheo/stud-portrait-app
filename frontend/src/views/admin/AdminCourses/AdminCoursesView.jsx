@@ -1,152 +1,55 @@
-import { useState, useEffect } from 'react';
+import './AdminCoursesView.scss';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { defaultQueryOptions } from '@utils/queryConfig';
-
 import { AdminService } from '@services';
-import { COURSES_NAMES, LINK_TREE } from '@constants';
-
+import { COURSES_NAMES } from '@constants';
 import FlexRow, { WRAP } from '@components/FlexRow.jsx';
 import ValueCard from '@components/cards/ValueCard.jsx';
-
-import Table, { TableHeader, TableItem, TableRow } from '@components/tables/Table.jsx';
-
+import DataTable from '@components/tables/DataTable';
 import Button from '@components/ui/Button.jsx';
-import ColorBox, { BOX_COLOR } from '@components/ui/ColorBox.jsx';
 import Label from '@components/ui/Label.jsx';
 import Loading from '@components/ui/Loading.jsx';
 import Empty from '@components/ui/Empty.jsx';
+import { buildCoursesColumns, buildCoursesRows } from './buildCoursesTable';
 
-import './AdminCoursesView.scss';
-import { ADMIN_PALETTE } from '@components/ui/palette.js';
+const COURSE_PROGRESS_TICKS = [0, 20, 40, 60, 80, 100];
 
+/** Результаты курсов с поиском, числовыми фильтрами и шкалой прогресса. */
 function AdminCoursesView() {
-    const [selectedRows, setSelectedRows] = useState(new Set());
-    const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
-	const [ coursesData, setCoursesData] = useState(null);
-
-    const { data: data, isPending: loading, refetch: refetch } = useQuery({
+    const [selectedIds, setSelectedIds] = useState(new Set());
+    const { data, isPending, isFetching, refetch } = useQuery({
         queryKey: ['admin', 'courses-data'],
         queryFn: () => AdminService.getCourses(),
-        enabled: true,
         ...defaultQueryOptions
     });
+    const columns = useMemo(() => buildCoursesColumns(), []);
+    const rows = useMemo(() => buildCoursesRows(data?.courses), [data?.courses]);
+    const selectedRows = rows.filter(row => selectedIds.has(row.course_id));
+    const participantCount = new Set((data?.courses ?? []).map(course => course.participant?.part_id).filter(id => id != null)).size;
 
-	useEffect(() => 
-		setCoursesData(data?.courses)
-	,[data]);
-
-    const handleSort = key => {
-        let direction = 'asc';
-        if (sortConfig.key === key && sortConfig.direction === 'asc') {
-            direction = 'desc';
-        }
-        setSortConfig({ key, direction });
-
-        const sortedData = [...coursesData].sort((a, b) => {
-            let aValue = getFieldValue(a, key);
-            let bValue = getFieldValue(b, key);
-
-            if (aValue < bValue) {
-                return direction === 'asc' ? -1 : 1;
-            }
-            if (aValue > bValue) {
-                return direction === 'asc' ? 1 : -1;
-            }
-            return 0;
-        });
-
-        setCoursesData(sortedData);
+    const handleRefresh = () => {
+        setSelectedIds(new Set());
+        refetch();
     };
 
-    const getFieldValue = (course, fieldKey) => {
-        if (fieldKey === 'participant') {
-            return course.participant?.part_name || '';
-        }
-        return course[fieldKey] || 0;
-    };
-
-    const handleRowSelect = courseId => {
-        const newSelected = new Set(selectedRows);
-        if (newSelected.has(courseId)) {
-            newSelected.delete(courseId);
-        } else {
-            newSelected.add(courseId);
-        }
-        setSelectedRows(newSelected);
-    };
-
-    const handleSelectAll = () => {
-        if (selectedRows.size === coursesData.length) {
-            setSelectedRows(new Set());
-        } else {
-            setSelectedRows(new Set(coursesData.map(c => c.course_id)));
-        }
-    };
-
-    const getSortIcon = key => {
-        if (sortConfig.key !== key) return '↕️';
-        return sortConfig.direction === 'asc' ? '↑' : '↓';
-    };
-
-    const renderTableCell = (course, fieldKey) => {
-        const value = getFieldValue(course, fieldKey);
-
-        if (fieldKey === 'participant') {
-            return value;
-        }
-
-        // Для курсов отображаем проценты
-        if (typeof value === 'number') {
-            if (value === 0) {
-                return <span className="not-completed">Не пройден</span>;
-            }
-            return <span className="percentage">{(value * 100).toFixed(1)}%</span>;
-        }
-
-        return value;
-    };
-
-    const getProgressClass = value => {
-        if (value === 0) return 'not-started';
-        if (value < 0.3) return 'low';
-        if (value < 0.7) return 'medium';
-        if (value < 0.9) return 'high';
-        return 'completed';
-    };
-
-    const calculateParticipantStats = participantId => {
-        const participantCourses = coursesData.filter(c => c.participant?.part_id === participantId);
-        const completedCourses = participantCourses.filter(c => Object.keys(COURSES_NAMES).some(courseKey => c[courseKey] > 0)).length;
-        const totalCourses = Object.keys(COURSES_NAMES).length;
-
-        return {
-            completed: completedCourses,
-            total: totalCourses,
-            percentage: totalCourses > 0 ? ((completedCourses / totalCourses) * 100).toFixed(1) : 0
-        };
-    };
-
-    const calculateActualCompletedCoursesNumber_ = course => {
-        let total = 0;
-        Object.keys(COURSES_NAMES).map(courseKey => {
-            if (course[courseKey] != 0) {
-                ++total;
-            }
-        });
-        return total;
-    };
-
-    if (loading) {
+    if (isPending) {
         return (
             <div className="AdminCoursesView">
-                <Loading type="table" title="Загрузка данных по курсам..." />
+                <Loading
+                    type="table"
+                    title="Загрузка данных по курсам..."
+                />
             </div>
         );
     }
-    if (!coursesData || !coursesData.length) {
+    if (!rows.length) {
         return (
             <div className="AdminCoursesView">
-                <Empty type="table" title="Результаты образовательных курсов: нет результатов" />
+                <Empty
+                    type="table"
+                    title="Результаты образовательных курсов: нет результатов"
+                />
             </div>
         );
     }
@@ -155,24 +58,20 @@ function AdminCoursesView() {
             <div className="courses-container">
                 <div className="courses-header">
                     <h2>Результаты образовательных курсов</h2>
-                    <FlexRow>
+                    <FlexRow wrap={WRAP.DO}>
                         <Label>
-                            Участников: {new Set(coursesData.map(c => c.participant?.part_id)).size} • Всего записей: {coursesData.length} •
-                            Выбрано: {selectedRows.size}
+                            Всего записей: {rows.length} • Выбрано: {selectedRows.length}
                         </Label>
                         <Button
-                            text="Обновить"
-                            onClick={() => refetch()}
-                            disabled={loading}
-                            palette={ADMIN_PALETTE.CYAN}
+                            text={isFetching ? 'Загрузка...' : 'Обновить'}
+                            onClick={handleRefresh}
+                            disabled={isFetching}
                         />
                     </FlexRow>
                 </div>
-
-                {/* Общая статистика */}
                 <div className="stats-overview">
                     <ValueCard
-                        value={new Set(coursesData.map(c => c.participant?.part_id)).size}
+                        value={participantCount}
                         text="Участников"
                     />
                     <ValueCard
@@ -180,98 +79,32 @@ function AdminCoursesView() {
                         text="Всего курсов"
                     />
                 </div>
-
-                {/* Таблица с курсами */}
-                <div className="table-scroll-container">
-                    {!loading && coursesData.length === 0 ? (
-                        <Empty type="table" title="Нет данных по курсам. Загрузите данные через раздел «Загрузка данных»" />
-                    ) : (
-                        <Table>
-                            <TableHeader>
-                                <TableItem>
-                                    <input
-                                        type="checkbox"
-                                        checked={selectedRows.size === coursesData.length && coursesData.length > 0}
-                                        onChange={handleSelectAll}
-                                    />
-                                </TableItem>
-                                <TableItem onClick={() => handleSort('participant')}>Участник {getSortIcon('participant')}</TableItem>
-                                {Object.keys(COURSES_NAMES).map(courseKey => (
-                                    <TableItem
-                                        onClick={() => handleSort(courseKey)}
-                                        title={COURSES_NAMES[courseKey]}
-                                    >
-                                        {COURSES_NAMES[courseKey]} {getSortIcon(courseKey)}
-                                    </TableItem>
-                                ))}
-                            </TableHeader>
-                            {coursesData.map(course => (
-                                <TableRow
-                                    key={course.course_id}
-                                    className={selectedRows.has(course.course_id) ? 'selected' : ''}
-                                >
-                                    <TableItem>
-                                        <input
-                                            type="checkbox"
-                                            checked={selectedRows.has(course.course_id)}
-                                            onChange={() => handleRowSelect(course.course_id)}
-                                        />
-                                    </TableItem>
-                                    <TableItem>
-                                        <div>{course.participant?.part_name}</div>
-                                        <div>
-                                            Пройдено: {calculateActualCompletedCoursesNumber_(course)}/
-                                            {calculateParticipantStats(course.participant?.part_id).total} курсов
-                                        </div>
-                                    </TableItem>
-                                    {Object.keys(COURSES_NAMES).map(courseKey => (
-                                        <TableItem
-                                            key={courseKey}
-                                            className={getProgressClass(course[courseKey] || 0)}
-                                            title={`${COURSES_NAMES[courseKey]}: ${course[courseKey] ? (course[courseKey] * 100).toFixed(1) + '%' : 'Не пройден'}`}
-                                        >
-                                            {renderTableCell(course, courseKey)}
-                                        </TableItem>
-                                    ))}
-                                </TableRow>
-                            ))}
-                        </Table>
-                    )}
-
-                    {}
+                <div className="courses-table">
+                    <DataTable
+                        columns={columns}
+                        rows={rows}
+                        rowKey="course_id"
+                        _selectedRows={selectedRows}
+                        onSelectionChange={selected => setSelectedIds(new Set(selected.map(row => row.course_id)))}
+                    />
                 </div>
-
-                {/* Легенда прогресса */}
-                <FlexRow margin="15 0 0 0">
-                    <Label>
-                        <FlexRow
-                            gap="20"
-                            wrap={WRAP.DO}
-                        >
-                            <span>↸ Легенда:</span>
-                            <FlexRow>
-                                <ColorBox color={BOX_COLOR.GRAY} />
-                                <span>Не начат (0%)</span>
-                            </FlexRow>
-                            <FlexRow>
-                                <ColorBox color={BOX_COLOR.RED} />
-                                <span>базовый (1-29%)</span>
-                            </FlexRow>
-                            <FlexRow>
-                                <ColorBox color={BOX_COLOR.YELLOW} />
-                                <span>Средний (30-69%)</span>
-                            </FlexRow>
-                            <FlexRow>
-                                <ColorBox color={BOX_COLOR.BLUE} />
-                                <span>Высокий (70-89%)</span>
-                            </FlexRow>
-                            <FlexRow>
-                                <ColorBox color={BOX_COLOR.GREEN} />
-                                <span>Завершен (90-100%)</span>
-                            </FlexRow>
-                        </FlexRow>
-                    </Label>
-                </FlexRow>
+                <div
+                    className="courses-progress-legend"
+                    aria-label="Шкала прогресса курсов"
+                >
+                    <span>Прогресс курса</span>
+                    <div className="courses-progress-legend__scale">
+                        <div
+                            className="courses-progress-legend__gradient"
+                            aria-hidden="true"
+                        />
+                        <div className="courses-progress-legend__ticks">
+                            {COURSE_PROGRESS_TICKS.map(percent => (
+                                <span key={percent}>{percent}%</span>
+                            ))}
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     );
