@@ -13,8 +13,8 @@ export const LINK_TREE = [
     {
         category: 'Подбор',
         links: [
-            { title: 'Поиск под задачи', to: '/admin/search', permission: Permission.SEARCH },
-            { title: 'Подбор групп', to: '/admin/grouping', permission: Permission.GROUPING }
+            { title: 'Поиск на проекты', to: '/admin/search', permission: Permission.SEARCH },
+            { title: 'Подбор напарников', to: '/admin/grouping', permission: Permission.GROUPING }
         ]
     },
     {
