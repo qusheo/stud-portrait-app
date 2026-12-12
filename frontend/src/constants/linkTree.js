@@ -68,34 +68,33 @@ export const STUDENT_LINK_TREE = [
             { title: 'Компетенции', to: '/user/competences' },
             { title: 'Мотиваторы', to: '/user/motivators' },
             { title: 'Ценности', to: '/user/values' },
-            { title: 'Образование', to: '/user/education' }
+            { title: 'Образование', to: '/student/education' }
         ]
     },
     {
         category: 'Подбор',
         links: [
-            { title: 'Подбор студентов', to: '/user/matching/students' },
-            { title: 'Подбор преподавателя', to: '/user/matching/teachers' }
+            { title: 'Подбор студентов', to: '/student/matching/students' },
+            { title: 'Подбор преподавателя', to: '/student/matching/teachers' }
         ]
     },
     {
         category: 'Проекты',
         links: [
-            { title: 'Каталог проектов', to: '/user/projects' },
-            { title: 'Мои проекты', to: '/user/projects/my' },
-            { title: 'Создать проект', to: '/user/projects/create' }
+            { title: 'Каталог проектов', to: '/student/projects' }
         ]
     },
     {
         category: 'Другие профили',
         links: [
-            { title: 'Студенты', to: '/user/students' },
-            { title: 'Преподаватели', to: '/user/teachers' }
+            { title: 'Студенты', to: '/student/students' },
+            { title: 'Преподаватели', to: '/student/teachers' }
         ]
     }
 ];
 
 /** Link tree for teacher navigation. */
+
 export const TEACHER_LINK_TREE = [
     {
         category: 'Мой профиль',
@@ -103,20 +102,26 @@ export const TEACHER_LINK_TREE = [
             { title: 'Личные данные', to: '/teacher/profile' },
             { title: 'Компетенции', to: '/teacher/competences' },
             { title: 'Мотиваторы', to: '/teacher/motivators' },
-            { title: 'Образование', to: '/teacher/education' }
-        ]
-    },
-    {
-        category: 'Проекты',
-        links: [
-            { title: 'Мои проекты', to: '/teacher/projects' },
-            { title: 'Создать проект', to: '/teacher/projects/create' }
+            { title: 'Ценности', to: '/teacher/values' },
         ]
     },
     {
         category: 'Подбор',
         links: [
             { title: 'Подбор студентов', to: '/teacher/matching/students' }
+        ]
+    },
+    {
+        category: 'Проекты',
+        links: [
+            { title: 'Каталог проектов', to: '/teacher/projects' }
+        ]
+    },
+    {
+        category: 'Другие профили',
+        links: [
+            { title: 'Студенты', to: '/teacher/students' },
+            { title: 'Преподаватели', to: '/teacher/teachers' }
         ]
     }
 ];

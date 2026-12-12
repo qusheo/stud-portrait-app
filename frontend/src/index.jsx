@@ -9,6 +9,8 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import App from './views/App';
 import ErrorView from './views/ErrorView';
 import LoginView from './views/auth/LoginView';
+import StudentSectionView from './views/student/StudentSectionView';
+import TeacherProfileView from './views/teacher/TeacherProfileView';
 import { usePageStore } from '@utils/store.jsx';
 
 import {
@@ -119,11 +121,16 @@ const router = createBrowserRouter([
                     { path: '/super/audit', element: <SuperAuditView />, handle: { permission: Permission.AUDIT } },
                     { path: '/super/upload', element: <SuperUploadView />, handle: { permission: Permission.UPLOAD } },
                     { path: '/super/sql', element: <SuperSqlView />, handle: { permission: Permission.SQL } },
-
+                    { path: '/student/*', element: <StudentSectionView /> },
+                    { path: '/teacher/profile', element: <TeacherProfileView /> },
+                    {
+                        path: '/user/:userId',
+                        element: <UserView />,
+                        handle: { permission: Permission.OWN_PORTRAIT }
+                    },
                     {
                         element: <UserSelfGuard />,
                         children: [
-                            { path: '/user/:userId', element: <UserView />, handle: { permission: Permission.OWN_PORTRAIT } },
                             {
                                 path: '/user/:userId/report/:reportType',
                                 element: <UserReportView />,
