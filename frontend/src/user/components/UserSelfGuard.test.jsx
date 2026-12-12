@@ -10,10 +10,18 @@ function renderAt(path, participantId = 10) {
     return render(
         <MemoryRouter initialEntries={[path]}>
             <Routes>
+                <Route
+                    path="/user/:userId"
+                    element={<div>Публичный профиль</div>}
+                />
+
                 <Route element={<UserSelfGuard />}>
-                    <Route path="/user/:userId" element={<div>Мой профиль</div>} />
-                    <Route path="/user/:userId/report/:reportType" element={<div>Мой отчёт</div>} />
+                    <Route
+                        path="/user/:userId/report/:reportType"
+                        element={<div>Мой отчёт</div>}
+                    />
                 </Route>
+
                 <Route path="/" element={<div>Главная</div>} />
             </Routes>
         </MemoryRouter>
@@ -25,14 +33,14 @@ afterEach(() => {
 });
 
 describe('UserSelfGuard', () => {
-    it('пускает на собственный профиль', () => {
+    it('разрешает открывать собственный профиль', () => {
         renderAt('/user/10');
-        expect(screen.getByText('Мой профиль')).toBeInTheDocument();
+        expect(screen.getByText('Публичный профиль')).toBeInTheDocument();
     });
 
-    it('переадресует с чужого профиля на свой', () => {
+    it('разрешает открывать чужой публичный профиль', () => {
         renderAt('/user/5');
-        expect(screen.getByText('Мой профиль')).toBeInTheDocument();
+        expect(screen.getByText('Публичный профиль')).toBeInTheDocument();
     });
 
     it('пускает на собственный отчёт', () => {
@@ -40,18 +48,18 @@ describe('UserSelfGuard', () => {
         expect(screen.getByText('Мой отчёт')).toBeInTheDocument();
     });
 
-    it('переадресует с чужого отчёта на свой отчёт того же типа', () => {
+    it('перенаправляет с чужого отчёта на собственный отчёт того же типа', () => {
         renderAt('/user/5/report/competences');
         expect(screen.getByText('Мой отчёт')).toBeInTheDocument();
     });
 
-    it('переадресует с некорректного типа отчёта на свой профиль', () => {
+    it('перенаправляет с некорректного типа отчёта на собственный профиль', () => {
         renderAt('/user/10/report/unknown');
-        expect(screen.getByText('Мой профиль')).toBeInTheDocument();
+        expect(screen.getByText('Публичный профиль')).toBeInTheDocument();
     });
 
-    it('переадресует на главную, если у аккаунта нет participantId', () => {
-        renderAt('/user/10', null);
+    it('перенаправляет на главную, если нет participantId', () => {
+        renderAt('/user/10/report/competences', null);
         expect(screen.getByText('Главная')).toBeInTheDocument();
     });
 });

@@ -438,7 +438,7 @@
 // Стили для новой карточки профиля и редактирования
 .layout-grid-personal {
     display: grid;
-    grid-template-columns: 1fr 2fr;
+    grid-template-columns: minmax(280px, 0.9fr) minmax(360px, 1.3fr);
     gap: 24px;
     align-items: start;
 
@@ -565,6 +565,121 @@
             padding: 12px;
             border-radius: 8px;
             border: 1px solid $grey-100;
+        }
+    }
+}
+// Карточка интересов и навыков
+.profile-details-card {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 32px;
+
+    background: #fff;
+    border-radius: 12px;
+    padding: 24px;
+    border: 1px solid $grey-100;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.profile-detail-section {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+
+    // Если отображается только одна секция,
+    // она занимает всю ширину карточки
+    &:only-child {
+        grid-column: 1 / -1;
+    }
+}
+
+.profile-detail-title {
+    margin: 0 0 18px;
+    font-size: 18px;
+    font-weight: 600;
+    color: $grey-900;
+}
+
+// Обычный вертикальный список интересов
+.profile-plain-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+    row-gap: 10px;
+
+    width: 100%;
+    margin: 0;
+    padding-left: 20px;
+    box-sizing: border-box;
+
+    color: $grey-800;
+    font-size: 14px;
+    line-height: 1.6;
+
+    li {
+        min-width: 0;
+        padding-left: 2px;
+        overflow-wrap: anywhere;
+    }
+}
+
+// Обычный текст навыков и сообщения об отсутствии данных
+.profile-detail-value {
+    margin: 0;
+    padding: 0;
+
+    color: $grey-800;
+    font-size: 14px;
+    line-height: 1.6;
+
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+// Кнопки располагаются строго под содержимым
+.profile-section-actions {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+
+    width: 100%;
+    margin-top: 20px;
+}
+
+// Разделение двух колонок
+@media (min-width: 769px) {
+    .profile-detail-section + .profile-detail-section {
+        padding-left: 28px;
+        border-left: 1px solid $grey-200;
+    }
+}
+
+// На небольших экранах колонки становятся вертикальными
+@media (max-width: 768px) {
+    .profile-details-card {
+        grid-template-columns: 1fr;
+        gap: 28px;
+        padding: 20px;
+    }
+    
+    .profile-plain-list {
+    grid-template-columns: 1fr;
+    row-gap: 8px;
+    }
+
+    .profile-detail-section + .profile-detail-section {
+        padding-top: 24px;
+        border-top: 1px solid $grey-200;
+    }
+
+    .profile-section-actions {
+        button {
+            width: 100%;
         }
     }
 }

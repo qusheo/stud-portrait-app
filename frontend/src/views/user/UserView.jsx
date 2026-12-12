@@ -1,10 +1,9 @@
-
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useUserStore } from '../../user/store/userStore.js';
 
 import { StudentService } from '@services';
-import { COMPETENCIES_NAMES, MOTIVATORS_NAMES, VALUES_NAMES, COURSES_NAMES } from '@constants';
+import { COMPETENCIES_NAMES, MOTIVATORS_NAMES, VALUES_NAMES, COURSES_NAMES, INTEREST_NAMES } from '@constants';
 import { getAvailableProfiles, getAvailableCategories, getAvailableYears, getCategoryDataForYear } from '@utils/utilities';
 
 import { Content, LAYOUT_STYLE, Sidebar, SidebarLayout } from '@components/SidebarLayout';
@@ -47,14 +46,12 @@ function UserView() {
 
     const [comparisonStats, setComparisonStats] = useState(null);
     const [loadingComparison, setLoadingComparison] = useState(false);
+    const [loadError, setLoadError] = useState(false);
+    const [notFound, setNotFound] = useState(false);
     const [resumeGenerating, setResumeGenerating] = useState(false);
 
-    // Состояния для редактирования профиля
-    const [isEditing, setIsEditing] = useState(false);
-    const [interests, setInterests] = useState('');
-    const [skills, setSkills] = useState('');
-    const [saving, setSaving] = useState(false);
-
+    // Данные профиля
+    const [interests, setInterests] = useState([]);
     const [interestsModalOpen, setInterestsModalOpen] = useState(false);
 
     useEffect(() => {
@@ -64,22 +61,41 @@ function UserView() {
     }, [selectedYear, showAnalytics]);
 
     useEffect(() => {
+        let cancelled = false;
+
         const fetchData = async () => {
             setLoading(true);
+            setLoadError(false);
+            setNotFound(false);
+            setPublicStudent(null);
+            setStudResults(null);
+            setInterests([]);
 
             try {
-                // Загружаем общедоступные сведения о студенте по точному ID.
                 const publicResponse = await StudentService.getStudentsList(
                     '',
                     1,
                     studentId
                 );
 
-                setPublicStudent(publicResponse.data?.[0] || null);
+                const student = publicResponse.data?.[0] || null;
 
-                // Приватные результаты загружаем только владельцу профиля.
+                if (cancelled) return;
+
+                if (!student) {
+                    setNotFound(true);
+                    return;
+                }
+
+                setPublicStudent(student);
+
                 if (isOwnProfile) {
-                    const data = await StudentService.getStudentResults(studentId);
+                    const [data, interestsResponse] = await Promise.all([
+                        StudentService.getStudentResults(studentId),
+                        StudentService.getStudentInterests(studentId)
+                    ]);
+
+                    if (cancelled) return;
 
                     setStudResults({
                         student: data.student,
@@ -88,25 +104,26 @@ function UserView() {
 
                     prepareLgmData(data.results);
 
-                    if (data.student) {
-                        setInterests(data.student.interests || '');
-                        setSkills(data.student.skills || '');
-                    }
-                } else {
-                    setStudResults(null);
-                    setInterests('');
-                    setSkills('');
+                    setInterests(interestsResponse.data?.interests ?? []);
                 }
             } catch (error) {
+                if (cancelled) return;
                 console.error('Ошибка загрузки профиля студента:', error);
+                setLoadError(true);
             } finally {
-                setLoading(false);
+                if (!cancelled) {
+                    setLoading(false);
+                }
             }
         };
 
         if (studentId) {
             fetchData();
         }
+
+        return () => {
+            cancelled = true;
+        };
     }, [studentId, isOwnProfile]);
 
     useEffect(() => {
@@ -251,23 +268,6 @@ function UserView() {
             .open();
     };
 
-    const handleSaveProfile = async () => {
-        setSaving(true);
-        try {
-            await new Promise(resolve => setTimeout(resolve, 600));
-            toast.success('Данные сохранены (тестовая заглушка)!');
-            setIsEditing(false);
-            setStudResults(prev => ({
-                ...prev,
-                student: { ...prev.student, interests, skills }
-            }));
-        } catch (error) {
-            toast.error('Ошибка при сохранении данных');
-        } finally {
-            setSaving(false);
-        }
-    };
-
     const prepareCategoryData = (namesDict) => {
         if (!studResults?.results?.length || !selectedYear || !namesDict) return [];
         const yearResults = studResults.results.find(r => r.res_year === selectedYear);
@@ -298,7 +298,7 @@ function UserView() {
             id: studResults?.student?.stud_id,
             institution: studResults?.student?.institution,
             specialty: studResults?.student?.specialty,
-            course: studResults?.student?.course,
+            course: studResults?.student?.course_num,
             eduLevel: studResults?.student?.edu_level
         }
         : {
@@ -311,11 +311,15 @@ function UserView() {
         };
 
     
-    return (
+        return (
         <div className="UserView">
             <div className="UserView-body">
                 {loading ? (
                     <Loading type="charts" title="Загрузка профиля..." />
+                ) : loadError ? (
+                    <Empty title="Не удалось загрузить профиль. Попробуйте обновить страницу." />
+                ) : notFound ? (
+                    <Empty title="Студент не найден." />
                 ) : (
                     <div className="personal-tab">
                         <div className="main-controls">
@@ -332,15 +336,26 @@ function UserView() {
                         </div>
 
                         <div className="layout-grid-personal">
+                            {/* Левая колонка — основная информация */}
                             <div className="col-left">
                                 <div className="profile-card">
                                     <div className="profile-header">
                                         <div className="avatar">
-                                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                            <svg
+                                                width="32"
+                                                height="32"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="2"
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                            >
                                                 <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
                                                 <path d="M6 12v5c3 3 9 3 12 0v-5" />
                                             </svg>
                                         </div>
+
                                         <div className="profile-title">
                                             <h3>{profileStudent.name || 'Имя не указано'}</h3>
                                             <p>{profileStudent.specialty || 'Направление не указано'}</p>
@@ -350,95 +365,71 @@ function UserView() {
                                     <div className="profile-info-grid">
                                         <div className="info-item">
                                             <span className="info-label">ID студента:</span>
-                                            <span className="info-value">{profileStudent.id || 'Нет данных'}</span>
+                                            <span className="info-value">
+                                                {profileStudent.id || 'Нет данных'}
+                                            </span>
                                         </div>
 
                                         {profileStudent.institution && (
                                             <div className="info-item">
                                                 <span className="info-label">Вуз:</span>
-                                                <span className="info-value">{profileStudent.institution}</span>
+                                                <span className="info-value">
+                                                    {profileStudent.institution}
+                                                </span>
                                             </div>
                                         )}
 
                                         {profileStudent.course && (
                                             <div className="info-item">
                                                 <span className="info-label">Курс:</span>
-                                                <span className="info-value">{profileStudent.course}</span>
+                                                <span className="info-value">
+                                                    {profileStudent.course}
+                                                </span>
                                             </div>
                                         )}
 
                                         {profileStudent.eduLevel && (
                                             <div className="info-item">
                                                 <span className="info-label">Уровень образования:</span>
-                                                <span className="info-value">{profileStudent.eduLevel}</span>
+                                                <span className="info-value">
+                                                    {profileStudent.eduLevel}
+                                                </span>
                                             </div>
                                         )}
                                     </div>
-
-                                    {isOwnProfile && (
-                                        <div className="editable-section">
-                                            <div className="edit-header">
-                                                <h4>Интересы</h4>
-                                            </div>
-
-                                            <Button
-                                                onClick={() => setInterestsModalOpen(true)}
-                                                text="Изменить интересы"
-                                            />
-
-                                            <p className="read-only-text">
-                                                {interests || 'Нет данных об интересах'}
-                                            </p>
-
-                                            <div className="edit-header" style={{ marginTop: '15px' }}>
-                                                <h4>Навыки</h4>
-                                            </div>
-
-                                            {isEditing ? (
-                                                <textarea
-                                                    className="edit-textarea"
-                                                    value={skills}
-                                                    onChange={e => setSkills(e.target.value)}
-                                                    placeholder="Введите ваши навыки..."
-                                                />
-                                            ) : (
-                                                <p className="read-only-text">
-                                                    {skills || 'Нет данных о навыках'}
-                                                </p>
-                                            )}
-
-                                            <div style={{ marginTop: '15px', display: 'flex', gap: '10px' }}>
-                                                {isEditing ? (
-                                                    <>
-                                                        <Button
-                                                            text="Отмена"
-                                                            onClick={() => setIsEditing(false)}
-                                                            palette={STUDENT_PALETTE.RED}
-                                                        />
-                                                        <Button
-                                                            text={saving ? 'Сохранение...' : 'Сохранить'}
-                                                            onClick={handleSaveProfile}
-                                                            disabled={saving}
-                                                            palette={STUDENT_PALETTE.GREEN}
-                                                        />
-                                                    </>
-                                                ) : (
-                                                    <Button
-                                                        text="Редактировать"
-                                                        onClick={() => setIsEditing(true)}
-                                                        palette={STUDENT_PALETTE.BLUE}
-                                                    />
-                                                )}
-                                            </div>
-                                        </div>
-                                    )}
                                 </div>
                             </div>
 
+                            {/* Правая колонка — интересы и навыки */}
                             <div className="col-right">
-                                <div className="dashboard-card">
-                                    <h3 className="card-title">Дополнительная информация</h3>
-                                    <Empty title="Здесь будет ваша активность" />
+                                <div className="profile-details-card">
+                                    {/* Интересы */}
+                                    <section className="profile-detail-section">
+                                        <h3 className="profile-detail-title">Интересы</h3>
+
+                                        {interests.length > 0 ? (
+                                            <ul className="profile-plain-list">
+                                                {interests.map((code) => (
+                                                    <li key={code}>
+                                                        {INTEREST_NAMES[code] || code}
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        ) : (
+                                            <p className="profile-detail-value">
+                                                Интересы пока не указаны
+                                            </p>
+                                        )}
+
+                                        {isOwnProfile && (
+                                            <div className="profile-section-actions">
+                                                <Button
+                                                    onClick={() => setInterestsModalOpen(true)}
+                                                    text="Изменить интересы"
+                                                />
+                                            </div>
+                                        )}
+                                    </section>
                                 </div>
                             </div>
                         </div>
@@ -450,10 +441,11 @@ function UserView() {
                 <StudentInterestsModal
                     open={interestsModalOpen}
                     studentId={studentId}
+                    onSaved={setInterests}
                     onClose={() => setInterestsModalOpen(false)}
                 />
             )}
-            </div>
+        </div>
     );
 }
 
