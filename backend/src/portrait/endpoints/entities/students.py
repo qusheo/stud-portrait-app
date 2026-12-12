@@ -11,6 +11,7 @@ from django.views.decorators.http import require_http_methods
 from ..helpers.common import *
 from .student_interests import fetch_student_interests
 from portrait.models import User as PortraitUser
+from portrait.models import Academicperformances
 
 
 
@@ -126,6 +127,104 @@ def student_results(request):
     }
 
 
+
+
+
+@method('GET')
+@jsonResponse
+@csrf_exempt
+def student_education(request):
+    """??????????? ? ???????????? ???????? ??? ??????? ????????."""
+
+    if not request.user.is_authenticated:
+        raise ResponseError("Authentication required", status=401)
+
+    account = getattr(request.user, 'portrait_account', None)
+    if account is None:
+        raise ResponseError("User account not found", status=403)
+
+    stud_id = request.GET.get('stud_id')
+    if not stud_id:
+        raise ResponseError("stud_id parameter is required")
+
+    try:
+        stud_id = int(stud_id)
+    except ValueError:
+        raise ResponseError("stud_id must be an integer")
+
+    try:
+        participant = Participants.objects.get(part_id=stud_id)
+    except Participants.DoesNotExist:
+        raise ResponseError("Student not found", status=404)
+
+    if account.account_type == PortraitUser.AccountType.STUDENT:
+        if account.participant_id != participant.part_id:
+            raise ResponseError(
+                "You cannot access another student's education data",
+                status=403,
+            )
+
+    results = list(
+        Results.objects.filter(res_participant=participant)
+        .select_related(
+            'res_center',
+            'res_institution',
+            'res_edu_level',
+            'res_edu_form',
+            'res_edu_specialty',
+        )
+        .order_by('-res_year', '-res_course', '-res_id')
+    )
+
+    education_history = [
+        {
+            'year': result.res_year,
+            'result_course': result.res_course,
+            'center': attrIfObj(result.res_center, 'center_name'),
+            'institution': attrIfObj(result.res_institution, 'inst_name'),
+            'specialty': attrIfObj(result.res_edu_specialty, 'spec_name'),
+            'edu_level': attrIfObj(result.res_edu_level, 'edu_level_name'),
+            'study_form': attrIfObj(result.res_edu_form, 'form_name'),
+        }
+        for result in results
+    ]
+
+    performances = Academicperformances.objects.filter(
+        perf_participant=participant
+    ).order_by('-perf_year', 'perf_discipline', 'perf_id')
+
+    performance_data = [
+        {
+            'id': row.perf_id,
+            'year': row.perf_year,
+            'discipline': row.perf_discipline,
+            'current': float(row.perf_current) if row.perf_current is not None else None,
+            'digital': float(row.perf_digital) if row.perf_digital is not None else None,
+            'main': row.perf_main,
+            'first_retake': row.perf_first_retake,
+            'second_retake': row.perf_second_retake,
+            'grade_retake': row.perf_grade_retake,
+            'final': row.perf_final,
+        }
+        for row in performances
+    ]
+
+    latest = results[0] if results else None
+
+    return {
+        'student': {
+            'stud_id': participant.part_id,
+            'stud_rsv': participant.part_rsv_id,
+            'stud_gender': participant.part_gender,
+            'course_num': participant.part_course_num,
+            'institution': attrIfObj(latest.res_institution, 'inst_name') if latest else None,
+            'specialty': attrIfObj(latest.res_edu_specialty, 'spec_name') if latest else None,
+            'edu_level': attrIfObj(latest.res_edu_level, 'edu_level_name') if latest else None,
+            'study_form': attrIfObj(latest.res_edu_form, 'form_name') if latest else None,
+        },
+        'education_history': education_history,
+        'performances': performance_data,
+    }
 
 @csrf_exempt
 @method("GET")
@@ -695,7 +794,7 @@ def analyze_transfer_students(request):
                     'course':      r.res_course,
                     'score':       float(score) if score else None,
                     'institution': r.res_institution.inst_name if r.res_institution else '—',
-                    'direction':   r.res_edu_specialty.edu_spec_name if r.res_edu_specialty else '—',
+                    'direction':   r.res_edu_specialty.spec_name if r.res_edu_specialty else '—',
                 })
 
             students_out.append({

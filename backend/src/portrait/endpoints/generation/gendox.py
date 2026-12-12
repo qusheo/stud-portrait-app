@@ -55,7 +55,7 @@ def generate_docx_resume(request):
     }
 
     if latest_result:
-        student_info['direction'] = latest_result.res_edu_specialty.edu_spec_name if latest_result.res_edu_specialty else ''
+        student_info['direction'] = latest_result.res_edu_specialty.spec_name if latest_result.res_edu_specialty else ''
         student_info['form'] = latest_result.res_edu_form.edu_form_name if latest_result.res_edu_form else ''
         student_info['level'] = latest_result.res_edu_level.edu_level_name if latest_result.res_edu_level else ''
         student_info['institution'] = latest_result.res_institution.inst_name if latest_result.res_institution else ''
@@ -316,7 +316,7 @@ def get_student_resume_data(request):
         },
         'education': {
             'institution': latest_result.res_institution.inst_name if latest_result.res_institution else '',
-            'direction':   latest_result.res_edu_specialty.edu_spec_name if latest_result.res_edu_specialty else '',
+            'direction':   latest_result.res_edu_specialty.spec_name if latest_result.res_edu_specialty else '',
             'form':        latest_result.res_edu_form.edu_form_name if latest_result.res_edu_form else '',
             'level':       latest_result.res_edu_level.edu_level_name if latest_result.res_edu_level else '',
             'course':      participant.part_course_num or latest_result.res_course

@@ -1805,7 +1805,7 @@ def get_student_comparison_stats(request):
             'student_info': {
                 'name': student_name,
                 'institution': institution.inst_name if institution else 'Не указан',
-                'specialty': specialty.edu_spec_name if specialty else 'Не указано',
+                'specialty': specialty.spec_name if specialty else 'Не указано',
                 'course': course_num,
                 'year': student.res_year
             },
