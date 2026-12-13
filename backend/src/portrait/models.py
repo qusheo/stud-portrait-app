@@ -373,6 +373,14 @@ class User(models.Model):
         related_name="portrait_account",
         db_column="participant_id",
     )
+    teacher = models.OneToOneField(
+        "Teacher",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="portrait_account",
+        db_column="teacher_id",
+    )
     
     class Meta:
         db_table = "portrait_user"

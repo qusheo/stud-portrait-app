@@ -92,6 +92,7 @@ urlpatterns = [
     path('students/by-requirements/',       student_selection.get_students_by_requirememnts, name='students_by_requirements'),
     path('motivator-statistics/',           statsresult.get_motivator_statistics,       name='motivator_statistics'),
 	path("student-results/",                students.student_results,                   name="student_results"),
+	path("student-education/", students.student_education, name="student_education"),
     path('students/list/',                  students.get_students_list,                 name='students_list'),
     path('students/portrait/',              students.get_student_portrait,              name='student_portrait'),
     path('students/byId/',                 students.get_student_by_id,                 name='student_by_id'),
@@ -131,6 +132,7 @@ urlpatterns = [
     path('teachers/scientific-activity/', teachers.scientific_activity, name='teacher_scientific_activity'),
     path('teachers/get_teachers_table/', teachers.get_teachers_table, name='teachers_table'),
     path('teachers/byId/', teachers.get_teacher_by_id, name='teacher_by_id'),
+    path('teachers/me/', teachers.get_my_teacher_profile, name='my_teacher_profile'),
 
     # matching
     path('matching/get_matching_teachers_by_student/', matching.get_matching_teachers_by_student, name='matching_teachers_by_student'),

@@ -1,7 +1,7 @@
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET
 
-from portrait.models import Teacher
+from portrait.models import Teacher, User as PortraitUser
 
 
 @require_GET
@@ -66,3 +66,43 @@ def get_teacher_by_id(request):
     data = serialize_teacher(teacher)
     data.update(teacher_id=teacher.id, interests=[])
     return JsonResponse({'ok': True, 'data': data})
+
+@require_GET
+def get_my_teacher_profile(request):
+    """Return the authenticated teacher's own profile."""
+    if not request.user.is_authenticated:
+        return JsonResponse(
+            {"ok": False, "message": "Требуется авторизация"},
+            status=401,
+        )
+
+    account = (
+        PortraitUser.objects
+        .select_related("teacher__institution")
+        .prefetch_related(
+            "teacher__educations",
+            "teacher__discipline_rows",
+        )
+        .filter(
+            django_user=request.user,
+            account_type=PortraitUser.AccountType.TEACHER,
+        )
+        .first()
+    )
+
+    if account is None:
+        return JsonResponse(
+            {"ok": False, "message": "Нет учётной записи преподавателя"},
+            status=403,
+        )
+
+    if account.teacher_id is None:
+        return JsonResponse(
+            {"ok": False, "message": "К учётной записи не привязан профиль преподавателя"},
+            status=404,
+        )
+
+    return JsonResponse({
+        "ok": True,
+        "data": serialize_teacher(account.teacher),
+    })

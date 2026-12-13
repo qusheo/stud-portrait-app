@@ -73,7 +73,7 @@ export default function LoginView() {
     return (
         <main className="login-page">
             <section className="login-card">
-                <div className="login-brand">StudPortrait</div>
+                <div className="login-brand">Digital Portrait</div>
 
                 <h1 className="login-title">Вход в систему</h1>
 

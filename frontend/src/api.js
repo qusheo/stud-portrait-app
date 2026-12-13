@@ -339,6 +339,14 @@ class Api {
         return promise;
     }
 
+    getPortraitStudentEducation(studentId) {
+        const params = new URLSearchParams({ stud_id: String(studentId) });
+
+        return apiFetch(`${HOST}/portrait/student-education/?${params}`, {
+            method: 'GET'
+        });
+    }
+
     getPortraitStudentResults(studentId) {
         const params = new URLSearchParams({ stud_id: studentId });
 
@@ -629,6 +637,10 @@ class Api {
     getTeacherById(teacherId) {
         const params = new URLSearchParams({ teacher_id: String(teacherId) });
         return apiFetch(`${HOST}/portrait/teachers/byId/?${params}`);
+    }
+
+    getMyTeacherProfile() {
+        return apiFetch(`${HOST}/portrait/teachers/me/`);
     }
 
     getMatchingTeachersByStudent(studentId) {

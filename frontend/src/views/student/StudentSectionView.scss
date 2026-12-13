@@ -1,0 +1,235 @@
+.StudentEducation {
+    width: 100%;
+    max-width: 1280px;
+    min-width: 0;
+    box-sizing: border-box;
+    margin: 0 auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    color: #252b36;
+
+    &__header {
+        margin-bottom: 2px;
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: 26px;
+            font-weight: 650;
+            color: #252b36;
+        }
+
+        p {
+            margin: 0;
+            color: #6b7280;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+    }
+
+    &__card {
+        min-width: 0;
+        padding: 24px;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    &__section-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 18px;
+
+        h2 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 600;
+            color: #252b36;
+        }
+
+        p {
+            margin: 6px 0 0;
+            color: #6b7280;
+            font-size: 13px;
+        }
+    }
+
+    &__count {
+        flex: 0 0 auto;
+        min-width: 28px;
+        padding: 4px 9px;
+        border-radius: 16px;
+        background: #f3f4f6;
+        color: #4b5563;
+        text-align: center;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    &__info-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 32px;
+    }
+
+    &__info-item {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        padding: 13px 0;
+        border-bottom: 1px dashed #e5e7eb;
+
+        &:last-child {
+            border-bottom: none;
+        }
+    }
+
+    &__label {
+        color: #6b7280;
+        font-size: 13px;
+    }
+
+    &__value {
+        color: #252b36;
+        font-size: 14px;
+        font-weight: 550;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+    }
+
+    &__history {
+        display: flex;
+        flex-direction: column;
+    }
+
+    &__history-item {
+        display: grid;
+        grid-template-columns: 110px minmax(0, 1fr);
+        gap: 18px;
+        padding: 16px 0;
+        border-bottom: 1px dashed #e5e7eb;
+
+        &:last-child {
+            border-bottom: none;
+        }
+    }
+
+    &__history-year {
+        color: #4b5563;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    &__history-details {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+        font-size: 14px;
+        line-height: 1.5;
+
+        strong {
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        span {
+            color: #6b7280;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    &__years {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+    }
+
+    &__year {
+        min-width: 0;
+
+        h3 {
+            margin: 0 0 12px;
+            font-size: 15px;
+            font-weight: 600;
+            color: #374151;
+        }
+    }
+
+    &__table-wrap {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    &__table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+
+        th,
+        td {
+            padding: 12px 14px;
+            border-bottom: 1px solid #e5e7eb;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #6b7280;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        tbody tr:hover {
+            background: #fafafa;
+        }
+    }
+
+    &__discipline {
+        min-width: 190px;
+        color: #252b36;
+        font-weight: 550;
+    }
+
+    &__empty {
+        margin: 0;
+        padding: 12px 0;
+        color: #8a9099;
+        font-size: 14px;
+    }
+
+    &__message {
+        padding: 18px 20px;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        color: #6b7280;
+    }
+
+    @media (max-width: 700px) {
+        padding: 16px;
+
+        &__card {
+            padding: 18px;
+        }
+
+        &__info-grid {
+            grid-template-columns: 1fr;
+        }
+
+        &__history-item {
+            grid-template-columns: 1fr;
+            gap: 7px;
+        }
+    }
+}

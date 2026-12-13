@@ -12,5 +12,12 @@ class TeacherService extends BaseService {
     getTeacherById(teacherId: number) {
         return this.request(() => Api.getTeacherById(teacherId), 'Ошибка загрузки данных преподавателя');
     }
+
+    getMyTeacherProfile() {
+        return this.request(
+            () => Api.getMyTeacherProfile(),
+            'Не удалось загрузить личный профиль преподавателя'
+        );
+    }
 }
 export default new TeacherService();

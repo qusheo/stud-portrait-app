@@ -11,7 +11,7 @@ import {
 
 import './InterestsModal.scss';
 
-export default function StudentInterestsModal({ open, studentId, onClose }) {
+export default function StudentInterestsModal({ open, studentId, onClose, onSaved }) {
     const queryClient = useQueryClient();
     const [selected, setSelected] = useState([]);
     const [search, setSearch] = useState('');
@@ -44,6 +44,10 @@ export default function StudentInterestsModal({ open, studentId, onClose }) {
         mutationFn: changes => StudentService.updateStudentInterests(studentId, changes),
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey });
+
+            const response = await StudentService.getStudentInterests(studentId);
+            onSaved?.(response.data?.interests ?? []);
+
             onClose();
         },
     });
