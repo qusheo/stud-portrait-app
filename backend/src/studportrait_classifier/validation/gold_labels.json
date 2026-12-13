@@ -390,13 +390,15 @@
       "gold": {
         "interests": [
           "tourism",
-          "cultural_heritage"
+          "cultural_heritage",
+          "creative_design"
         ],
         "activities": [
-          "content_creation"
+          "content_creation",
+          "graphic_design"
         ]
       },
-      "annotation_note": "Путеводитель по достопримечательностям; без доказательства задачи графического дизайна"
+      "annotation_note": "Путеводитель и информационное наполнение маршрута; отдельно заказаны макеты указателей, стендов и карт-схем в едином фирменном стиле, подтверждающие графический дизайн."
     },
     {
       "id": 5801,
@@ -489,10 +491,11 @@
           "teaching_mentoring"
         ],
         "activities": [
-          "teaching"
+          "teaching",
+          "content_creation"
         ]
       },
-      "annotation_note": "Правовое просвещение через серию классных часов"
+      "annotation_note": "Правовое просвещение через серию классных часов и создание отдельного комплекта раздаточных материалов (памятки, чек-листы, карточки); исходный Правовой кодекс используется готовым."
     },
     {
       "id": 2183,
@@ -558,14 +561,17 @@
         "interests": [
           "robotics_engineering",
           "teaching_mentoring",
-          "event_organization"
+          "event_organization",
+          "career_guidance",
+          "programming"
         ],
         "activities": [
           "teaching",
-          "event_organization"
+          "event_organization",
+          "content_creation"
         ]
       },
-      "annotation_note": "Обучающий шоу-квест про робототехнику, не разработка робототехнической системы"
+      "annotation_note": "Обучающий шоу-квест по робототехнике с темами программирования и профессий; студентам поручено создание комплекта материалов. Программирование здесь тема заданий для благополучателей, не разработка ПО студентами. Метка организации мероприятия оставлена как ранее: граница между проектированием сценария и организацией требует отдельного согласования."
     },
     {
       "id": 3049,
@@ -665,5 +671,96 @@
       },
       "annotation_note": "Мини-курс школьникам о сне, стрессе и здоровье"
     }
-  ]
+  ],
+  "annotation_revision": "2026-12-13-review",
+  "annotation_history": {
+    "date": "2026-12-13",
+    "original_dataset_sha256": "1a68877087db9bb8ef0cf47898c8c0b692e455ae36ae251e38afe8e8f5219556",
+    "review_basis": "Review of saved source text after classifier predictions were already inspected; not blind or independent annotation. Confirmed omissions only; no classifier changes.",
+    "changes": [
+      {
+        "project_id": 5482,
+        "previous_gold": {
+          "interests": [
+            "tourism",
+            "cultural_heritage"
+          ],
+          "activities": [
+            "content_creation"
+          ]
+        },
+        "previous_annotation_note": "Путеводитель по достопримечательностям; без доказательства задачи графического дизайна",
+        "added_interests": [
+          "creative_design"
+        ],
+        "added_activities": [
+          "graphic_design"
+        ],
+        "evidence": {
+          "field": "desired_product",
+          "quote": "Готовые к производству макеты указателей, информационных стендов, карт-схем маршрута, выполненных в едином фирменном стиле."
+        },
+        "reason": "Путеводитель и информационное наполнение маршрута; отдельно заказаны макеты указателей, стендов и карт-схем в едином фирменном стиле, подтверждающие графический дизайн."
+      },
+      {
+        "project_id": 5667,
+        "previous_gold": {
+          "interests": [
+            "law_safety",
+            "teaching_mentoring"
+          ],
+          "activities": [
+            "teaching"
+          ]
+        },
+        "previous_annotation_note": "Правовое просвещение через серию классных часов",
+        "added_interests": [],
+        "added_activities": [
+          "content_creation"
+        ],
+        "evidence": {
+          "field": "desired_product",
+          "quote": "Раздаточные материалы\nдля подростков (памятки, чек-листы, карточки с заданиями), адаптированные для возрастной группы 11–15 лет."
+        },
+        "reason": "Правовое просвещение через серию классных часов и создание отдельного комплекта раздаточных материалов (памятки, чек-листы, карточки); исходный Правовой кодекс используется готовым."
+      },
+      {
+        "project_id": 2517,
+        "previous_gold": {
+          "interests": [
+            "robotics_engineering",
+            "teaching_mentoring",
+            "event_organization"
+          ],
+          "activities": [
+            "teaching",
+            "event_organization"
+          ]
+        },
+        "previous_annotation_note": "Обучающий шоу-квест про робототехнику, не разработка робототехнической системы",
+        "added_interests": [
+          "career_guidance",
+          "programming"
+        ],
+        "added_activities": [
+          "content_creation"
+        ],
+        "evidence": {
+          "field": "description",
+          "quote": "Перед студентами стоит задача разработать комплект материалов (презентацию, инструкции и методичку) для проведения познавательно-развлекательного шоу-квеста по робототехнике для школьников 7–11 классов и студентов колледжей."
+        },
+        "reason": "Обучающий шоу-квест по робототехнике с темами программирования и профессий; студентам поручено создание комплекта материалов. Программирование здесь тема заданий для благополучателей, не разработка ПО студентами. Метка организации мероприятия оставлена как ранее: граница между проектированием сценария и организацией требует отдельного согласования.",
+        "additional_evidence": [
+          {
+            "field": "desired_product",
+            "quote": "Станция «Программирование»: написать код (блочный или текстовый), чтобы робот проехал по линии или объехал препятствие."
+          },
+          {
+            "field": "description",
+            "quote": "Цель — пробудить интерес к робототехнике как к профессии"
+          }
+        ]
+      }
+    ]
+  }
 }

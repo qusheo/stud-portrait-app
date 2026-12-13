@@ -13,6 +13,7 @@ from typing import Any, Mapping
 from nltk.stem.snowball import RussianStemmer
 
 from .catalog import ALL_INTERESTS, CATEGORY_PRIORS, DOBRO_DIRECTIONS, direction_id, validate_catalog
+from .context import evidence_role
 from .lexicon import (
     TOPIC_PHRASES, ACTIVITY_PHRASES, PRODUCT_PHRASES,
     ACTIVITY_INTERESTS, TASK_ORIENTED_INTERESTS,
@@ -35,7 +36,7 @@ PRODUCT_WEIGHTS = {
     "roadmap_activities": .70, "result_indicators": .76,
 }
 FIELDS = tuple(TOPIC_WEIGHTS)
-CLASSIFIER_VERSION = "1.3.0"
+CLASSIFIER_VERSION = "1.4.0"
 NEGATIONS = frozenset({"не", "без", "исключается", "отсутствие"})
 
 
@@ -72,6 +73,10 @@ def _indexes() -> tuple[dict, dict, dict]:
 def _negated(original: list[str], start: int) -> bool:
     """Ограниченная проверка отрицания рядом с фразой (не полный синтаксический анализ)."""
     window = [w.casefold().replace("ё", "е") for w in original[max(0, start - 5):start]]
+    # Contrast starts an independent clause, unlike an enumerating «и».
+    for boundary in ("но", "а"):
+        if boundary in window:
+            window = window[len(window) - window[::-1].index(boundary):]
     if "без" in window or "отсутствие" in window or "исключается" in window:
         return True
     if "не" not in window:
@@ -88,10 +93,10 @@ def _adjective_like(token: str) -> bool:
     return token.endswith(("ого", "ему", "ому", "ых", "их", "ыми", "ими", "ый", "ий", "ой", "ую", "ая", "ое", "ые", "яя", "ее"))
 
 
-def _match_sentence(sentence: str, index: dict, allow_one_adjective: bool = False) -> set[tuple[str, str]]:
+def _match_sentence(sentence: str, index: dict, allow_one_adjective: bool = False) -> list[tuple]:
     raw_tokens = [t.casefold() for t in TOKEN.findall(sentence)]
     normalized = tuple(stem(t) for t in raw_tokens)
-    matches = set()
+    matches = []
     for pos, first in enumerate(normalized):
         for phrase_tokens, code, phrase in index.get(first, ()):
             end = pos + len(phrase_tokens)
@@ -110,11 +115,11 @@ def _match_sentence(sentence: str, index: dict, allow_one_adjective: bool = Fals
                     else:
                         break
                 matched = j == len(phrase_tokens)
+                if matched:
+                    end = i
             if not matched:
                 continue
-            if _negated(raw_tokens, pos):
-                continue
-            matches.add((code, phrase))
+            matches.append((code, phrase, pos, end, _negated(raw_tokens, pos)))
     return matches
 
 
@@ -130,7 +135,35 @@ def _categories(project: Any) -> list:
     return list(value) if isinstance(value, (list, tuple)) else []
 
 
-def classify_project(project: Any) -> dict:
+def _evaluate_match(raw, match, *, field, kind, weights):
+    """Apply context and existing strength caps independently of aggregation."""
+    code, phrase, start, end, negated = match
+    role, reason = evidence_role(raw, start, end, field=field,
+                                 kind=kind, code=code, phrase=phrase)
+    strength = weights.get(field, 0)
+    accepted = not negated and bool(strength)
+    if kind != "interest":
+        accepted = accepted and role in {"direct_task", "deliverable"}
+    elif code in TASK_ORIENTED_INTERESTS:
+        accepted = accepted and role not in {"reused_asset", "organizational_context"}
+    if kind == "interest":
+        if field not in ("title", "goal", "tasks") and phrase in {
+            "музей", "социальные сети", "соцсети", "логотип",
+            "фестиваль", "конференция", "форум", "ярмарка",
+        }:
+            strength = min(strength, .24)
+        if field in ("description", "target_audience", "problem_statement") and code in TASK_ORIENTED_INTERESTS:
+            strength = min(strength, .24)
+    return {
+        "feature": f"{kind}:{code}", "phrase": phrase, "source": field,
+        "evidence_type": role, "raw_strength": weights.get(field, 0),
+        "final_strength": round(strength, 3) if accepted else 0,
+        "accepted": accepted,
+        "reason": "negated" if negated else (reason if field in weights else "source_not_used_for_feature"),
+    }
+
+
+def classify_project(project: Any, *, diagnostics: bool = False) -> dict:
     """Получает объект ServiceLearningProject ИЛИ dict, возвращает JSON-совместимый профиль.
 
     Не изменяет исходный объект и не делает запросов в БД. Предполагаемые
@@ -144,6 +177,7 @@ def classify_project(project: Any) -> dict:
     evidence: dict[str, list[dict]] = defaultdict(list)
     per_source: dict[str, set[str]] = defaultdict(set)
     unknown_categories = []
+    decisions = []
 
     def record(kind: str, code: str, strength: float, field: str, phrase: str) -> None:
         key = f"{kind}:{code}"
@@ -170,28 +204,28 @@ def classify_project(project: Any) -> dict:
         for sentence in SENTENCE_BOUNDARY.split(value):
             if not sentence.strip():
                 continue
-            for code, phrase in _match_sentence(sentence, topic_index):
-                strength = TOPIC_WEIGHTS[field]
-                # Одиночные слова в развёрнутом тексте часто обозначают контекст,
-                # а не основную тему задачи (например, «музей», «соцсети», «логотип»).
-                if field not in ("title", "goal", "tasks") and phrase in {
-                    "музей", "социальные сети", "соцсети", "логотип",
-                    "фестиваль", "конференция", "форум", "ярмарка",
-                }:
-                    strength = min(strength, .24)
-                # Упоминание технологии/профессии в общей части описания ≠ обязанность участника.
-                if field in ("description", "target_audience", "problem_statement") and code in TASK_ORIENTED_INTERESTS:
-                    strength = min(strength, .24)
-                record("interest", code, strength, field, phrase)
-            if field in ACTION_WEIGHTS:
-                for code, phrase in _match_sentence(sentence, action_index, allow_one_adjective=True):
-                    record("activity", code, ACTION_WEIGHTS[field], field, phrase)
-            if field in PRODUCT_WEIGHTS:
-                # Тот же пропуск прилагательных, что у действий:
-                # «сайт на бесплатной, открытой платформе» → «сайт на платформе».
-                for code, phrase in _match_sentence(sentence, product_index, allow_one_adjective=True):
-                    record("product", code, PRODUCT_WEIGHTS[field], field, phrase)
-                    record("activity", code, PRODUCT_WEIGHTS[field], field, phrase)
+            raw = TOKEN.findall(sentence)
+            for kind, index, weights in (
+                ("interest", topic_index, TOPIC_WEIGHTS),
+                ("activity", action_index, ACTION_WEIGHTS),
+                ("product", product_index, PRODUCT_WEIGHTS),
+            ):
+                if field not in weights and not diagnostics:
+                    continue
+                for code, phrase, start, end, negated in _match_sentence(
+                    sentence, index, allow_one_adjective=kind != "interest"
+                ):
+                    decision = _evaluate_match(
+                        raw, (code, phrase, start, end, negated), field=field, kind=kind, weights=weights
+                    )
+                    if diagnostics:
+                        decisions.append({**decision, "context": sentence.strip()})
+                    accepted = decision["accepted"]
+                    strength = decision["final_strength"]
+                    if accepted:
+                        record(kind, code, strength, field, phrase)
+                        if kind == "product":
+                            record("activity", code, strength, field, phrase)
 
     # Сильные сигналы фактической деятельности → соответствующий интерес.
     task_interests = {}
@@ -208,7 +242,7 @@ def classify_project(project: Any) -> dict:
         if len(distinct) >= 2:
             topic_scores[code] = min(.98, topic_scores[code] + .04 * (len(distinct) - 1))
 
-    return {
+    result = {
         "project_id": project.get("id") if isinstance(project, Mapping) else getattr(project, "id", None),
         "source_kind": _field(project, "source_kind") or "dobro",
         "interests": dict(sorted((k, round(v, 3)) for k, v in topic_scores.items())),
@@ -219,3 +253,7 @@ def classify_project(project: Any) -> dict:
         "unknown_categories": unknown_categories,
         "classifier_version": CLASSIFIER_VERSION,
     }
+
+    if diagnostics:
+        result["diagnostics"] = decisions
+    return result

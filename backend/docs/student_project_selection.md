@@ -165,3 +165,9 @@ flowchart TD
 - [Отбор студентов](../src/portrait/endpoints/selectionService/student_selection.py), [последние результаты и диапазоны](../src/portrait/endpoints/helpers/helpers.py).
 - [Интересы и специальность](../src/studportrait_classifier/matching.py), [объединение оценок](../src/portrait/endpoints/projects/scoring.py), [веса](../src/portrait/endpoints/projects/constants.py).
 - [Обратные рекомендации](../src/portrait/endpoints/projects/recommendations/recommendations.py).
+
+## Подтверждённая деятельность: версия 1.4.0
+
+Контекстная проверка выполняется внутри классификатора до заполнения `activities`, `products` и `task_interests`. Отклонённые совпадения доступны только в диагностическом режиме и не участвуют в `ACTIVITY_INTERESTS`, `specialty_match` или деятельностной части `build_project_mcv_preset`. Формулы и уровни требований не изменены.
+
+Проверены потребители: `project_component_scores` использует `interest_match` и `specialty_match` в обоих направлениях; рекомендации получают профиль через `get_project_profile`. Версия в ключе кеша исключает чтение старых результатов. Категории источника и независимо обнаруженные тематические интересы остаются допустимыми сигналами; экологическая тема образовательной игры сохраняется без экологической работы. Это может по-прежнему влиять на тематическое совпадение и карту типов рекомендаций — такое влияние не является каскадом отклонённой деятельности.
