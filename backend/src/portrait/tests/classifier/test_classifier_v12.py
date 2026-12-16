@@ -32,7 +32,8 @@ def test_board_game_is_teaching_product_not_software():
         desired_product="Настольная игра с краеведческим материалом",
     ))
     assert "software_development" not in result["activities"]
-    assert "teaching" in result["activities"]
+    assert "teaching" in result["products"] and "teaching" not in result["activities"]
+    assert "content_creation" in result["activities"]
 
 
 def test_banner_and_cover_are_graphic_design():

@@ -104,6 +104,8 @@ describe('ProjectSourceInput', () => {
             interests: { nature_protection: 0.8 },
             activities: { video_production: 0.8 },
             products: { video_production: 0.8 },
+            activity_labels: ['Создание видео'],
+            product_labels: ['Фильм'],
             evidence: {
                 'interest:nature_protection': [{ source: 'description', phrase: 'экология' }],
                 'interest:photo_video': [{ source: 'activity:video_production', phrase: 'video_production' }],
@@ -113,9 +115,51 @@ describe('ProjectSourceInput', () => {
         };
         const { rerender } = render(<ProjectFeaturePreview profile={profile} />);
         expect(screen.getByText('Экология и природа')).toBeVisible();
-        expect(screen.getByText('информационный фильм', { exact: true })).toBeVisible();
+        expect(screen.getByText('Деятельность').nextElementSibling.textContent).toBe('Создание видео');
+        expect(screen.getByText('Ожидаемый продукт').nextElementSibling.textContent).toBe('Фильм');
+        expect(screen.getByText('Ключевые слова').nextElementSibling.textContent).toBe(
+            'экология, создать видеоролик, информационный фильм'
+        );
         expect(screen.queryByText(/video_production/)).toBeNull();
+        rerender(<ProjectFeaturePreview profile={{ evidence: profile.evidence }} />);
+        expect(screen.getAllByText('Не определено')).toHaveLength(3);
         rerender(<ProjectFeaturePreview profile={{ interests: {}, activities: {}, products: {} }} />);
         expect(screen.getAllByText('Не определено')).toHaveLength(4);
+    });
+
+    it('keeps all matched phrases in keywords and only class names in the other rows', () => {
+        const profile = {
+            interests: { research: 0.9, nature_protection: 0.2 },
+            topic_classes: ['education'],
+            activities: { content_creation: 1, research_methods: 1, video_production: 1 },
+            products: { content_creation: 1, research_methods: 1, video_production: 1 },
+            activity_labels: ['Подготовка материалов', 'Подготовка документов', 'Проведение опроса', 'Создание видео'],
+            product_labels: ['Материалы', 'Техническая документация', 'Результаты опроса', 'Видеоролик'],
+            evidence: {
+                'interest:research': [
+                    { source: 'categories', phrase: 'категория', strength: 1 },
+                    { source: 'description', phrase: 'социологическое исследование', strength: 0.4 },
+                    { source: 'title', phrase: 'общественное мнение', strength: 0.9 }
+                ],
+                'activity:research_methods': [{ phrase: 'опросить жителей' }, { phrase: 'опрос жителей' }],
+                'product:content_creation': [{ phrase: 'памятка' }, { phrase: 'раздаточные материалы' }],
+                'product:video_production': [
+                    { phrase: 'серия видеороликов' },
+                    { phrase: 'короткий ролик' },
+                    { phrase: 'серия видеороликов' }
+                ]
+            }
+        };
+        const { rerender } = render(<ProjectFeaturePreview profile={profile} />);
+        expect(screen.getByText('Тематика').nextElementSibling.textContent).toBe('Образование и наука');
+        expect(screen.getByText('Деятельность').nextElementSibling.textContent).toBe(profile.activity_labels.join(', '));
+        expect(screen.getByText('Ожидаемый продукт').nextElementSibling.textContent).toBe(profile.product_labels.join(', '));
+        const keywords = screen.getByText('Ключевые слова').nextElementSibling;
+        expect(keywords.textContent).toBe(
+            'социологическое исследование, общественное мнение, опросить жителей, опрос жителей, памятка, раздаточные материалы, серия видеороликов, короткий ролик'
+        );
+        const phrases = [...keywords.textContent.split(', '), 'комплект материалов'];
+        rerender(<ProjectFeaturePreview profile={{ ...profile, matched_phrases: phrases }} />);
+        expect(keywords.textContent).toBe(phrases.join(', '));
     });
 });

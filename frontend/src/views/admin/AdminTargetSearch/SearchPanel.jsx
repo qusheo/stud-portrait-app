@@ -12,33 +12,36 @@ import Button from '@ui/Button';
 import { useEffect, useState } from 'react';
 import { defaultQueryOptions } from '@utils/queryConfig';
 import { useQuery } from '@tanstack/react-query';
-import { Select } from 'antd';
+import { Select, Tooltip } from 'antd';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { AdminService, ProjectService } from '@services';
 import ProjectSelect from './ProjectSelect.jsx';
 import ProjectSourceInput from './ProjectSourceInput.jsx';
 import ProjectFeaturePreview from './ProjectFeaturePreview.jsx';
 
+function levelOption(value, label, tooltip) {
+    return { value, label, tooltip, title: '' };
+}
+
 const COMPETENCY_LEVEL_OPTIONS = [
-    { value: '', label: 'Не выбрано' },
-    { value: 'basic', label: 'Базовый' },
-    { value: 'medium', label: 'Средний' },
-    { value: 'high', label: 'Высокий' }
+    levelOption('', 'Не выбрано'),
+    levelOption('basic', 'Базовый'),
+    levelOption('medium', 'Средний'),
+    levelOption('high', 'Высокий')
 ];
 
 const VALUE_LEVEL_OPTIONS = [
-    { value: '', label: 'Не выбрано' },
-    { value: 'basic', label: 'Слабовыраженный' },
-    { value: 'medium', label: 'Средний' },
-    { value: 'high', label: 'Высокий' }
+    levelOption('', 'Не выбрано'),
+    levelOption('basic', 'Слабовыраженный'),
+    levelOption('medium', 'Средний'),
+    levelOption('high', 'Высокий')
 ];
 
 const MOTIVATOR_STATE_OPTIONS = [
-    { value: '', label: 'Не выбрано' },
-    { value: 'demotivator', label: 'Демотиватор' },
-    { value: 'medium', label: 'Не демотиватор' },
-    { value: 'not_manifested', label: 'Не проявленный' },
-    { value: 'motivator', label: 'Мотиватор' }
+    levelOption('', 'Не выбрано'),
+    levelOption('demotivator', 'Демотиватор'),
+    levelOption('medium', 'Не демотиватор', 'Минимум непроявленный'),
+    levelOption('motivator', 'Мотиватор')
 ];
 
 // Уровни пресета (medium/high) -> варианты формы для мотиваторов
@@ -321,6 +324,18 @@ function SearchPanel({ onApply, loading }) {
                                             notFoundContent="Ничего не найдено"
                                             getPopupContainer={trigger => trigger.parentElement}
                                             options={item.options}
+                                            optionRender={({ data, label }) =>
+                                                data.tooltip ? (
+                                                    <Tooltip
+                                                        title={data.tooltip}
+                                                        placement="right"
+                                                    >
+                                                        <div>{label}</div>
+                                                    </Tooltip>
+                                                ) : (
+                                                    label
+                                                )
+                                            }
                                         />
                                     )}
                                 </div>

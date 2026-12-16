@@ -1,12 +1,10 @@
 """Context regressions across source fields and downstream consumers."""
-import json
-from pathlib import Path
-
 import pytest
 
 from studportrait_classifier import classify_project, interest_match, specialty_match
 from studportrait_classifier.mcv_presets import build_project_mcv_preset
 from studportrait_classifier.django_adapter import project_cache_key
+from studportrait_classifier.validation.corpus import DATA, read
 
 
 @pytest.mark.parametrize("code,positive,negative", [
@@ -34,12 +32,14 @@ def test_mixed_objects_and_independent_tasks():
     result = classify_project({"tasks": "Использовать существующий брендбук и разработать новый логотип. Создание видеоролика"})
     assert set(result["activities"]) == {"graphic_design", "video_production"}
     result = classify_project({"title": "Разработка настольной игры о раздельном сборе отходов и проведение акции по сбору отходов"})
-    assert {"teaching", "environmental_work"} <= result["activities"].keys()
+    assert {"content_creation", "environmental_work"} <= result["activities"].keys()
+    assert "teaching" in result["products"] and "teaching" not in result["activities"]
 
 
 def test_negative_evidence_does_not_veto_other_field():
     result = classify_project({"title": "Использование готового видеоролика", "tasks": "Создание видеоролика"})
-    assert result["activities"]["video_production"] == .88
+    assert result["activities"]["video_production"] == 1
+    assert result["evidence"]["activity:video_production"][0]["signal_class"] == 3
 
 
 @pytest.mark.parametrize("text", ["Не требуется разработка логотипа", "Без создания видеоролика"])
@@ -81,8 +81,7 @@ def test_topic_survives_rejected_activity():
 
 
 def test_known_cards_and_disputed_gold():
-    source = Path(__file__).parents[3] / "studportrait_classifier/validation/gold_labels.json"
-    records = {row["id"]: row["project"] for row in json.loads(source.read_text(encoding="utf-8"))["labels"]}
+    records = {row["id"]: row["project"] for row in read(DATA / "archive.json")["labels"]}
     assert "environmental_work" not in classify_project(records[711])["activities"]
     assert not {"event_organization", "project_management"} & classify_project(records[5141])["activities"].keys()
     assert "graphic_design" not in classify_project(records[5961])["activities"]

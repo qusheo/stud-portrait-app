@@ -61,7 +61,8 @@ def test_eco_boardgame_education_not_software():
                                       categories=["Образование и просвещение", "Экология"]))
     assert result["interests"]["recycling_greening"] > .3
     assert "software_development" not in result["activities"]
-    assert result["activities"]["teaching"] >= .85
+    assert "teaching" in result["products"] and "teaching" not in result["activities"]
+    assert "content_creation" in result["activities"]
 
 
 def test_morphology_inflected_phrase():

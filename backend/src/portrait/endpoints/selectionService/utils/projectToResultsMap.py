@@ -86,7 +86,7 @@ def calculate_project_type_score(profile: dict, project_type: str) -> dict:
 
     for category, fields in config.items():
         values = [
-            score
+            float(score)
             for field in fields
             if (score := calculators[category](profile.get(field))) is not None
         ]

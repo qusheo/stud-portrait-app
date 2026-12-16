@@ -1,11 +1,17 @@
 import './ProjectFeaturePreview.scss';
 import { INTEREST_CATEGORIES, INTEREST_CATEGORY_NAMES } from '@constants';
 
-function evidencePhrases(profile, group, kind) {
+function topicClasses(interests) {
+    return Object.keys(INTEREST_CATEGORIES).filter(category => INTEREST_CATEGORIES[category].some(code => interests?.[code] > 0));
+}
+
+function matchedPhrases(evidence) {
     return [
         ...new Set(
-            Object.keys(profile[group] ?? {})
-                .flatMap(code => (profile.evidence?.[`${kind}:${code}`] ?? []).map(item => item.phrase))
+            Object.values(evidence ?? {})
+                .flatMap(items =>
+                    items.filter(item => item.source !== 'categories' && !item.source?.startsWith('activity:')).map(item => item.phrase)
+                )
                 .filter(Boolean)
         )
     ];
@@ -14,23 +20,14 @@ function evidencePhrases(profile, group, kind) {
 /** @description Признаки и текстовые основания классификации проекта для проверки перед подбором. */
 export default function ProjectFeaturePreview({ profile }) {
     if (!profile) return null;
-    const themes = Object.entries(INTEREST_CATEGORIES)
-        .filter(([, codes]) => codes.some(code => profile.interests?.[code] > 0))
-        .map(([category]) => INTEREST_CATEGORY_NAMES[category]);
-    const keywords = [
-        ...new Set(
-            Object.values(profile.evidence ?? {})
-                .flatMap(items =>
-                    items.filter(item => item.source !== 'categories' && !item.source?.startsWith('activity:')).map(item => item.phrase)
-                )
-                .filter(Boolean)
-        )
-    ];
+    const topics = profile.topic_classes ?? topicClasses(profile.interests);
+    const themes = topics.map(code => INTEREST_CATEGORY_NAMES[code]).filter(Boolean);
+    const keywords = profile.matched_phrases ?? matchedPhrases(profile.evidence);
     const features = [
         ['Тематика', themes],
         ['Ключевые слова', keywords],
-        ['Деятельность', evidencePhrases(profile, 'activities', 'activity')],
-        ['Ожидаемый продукт', evidencePhrases(profile, 'products', 'product')]
+        ['Деятельность', profile.activity_labels ?? []],
+        ['Ожидаемый продукт', profile.product_labels ?? []]
     ];
     return (
         <section

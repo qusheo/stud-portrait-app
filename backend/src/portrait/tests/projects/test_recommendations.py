@@ -1,5 +1,6 @@
 """Персональные рекомендации проектов Добро.рф студенту."""
 from datetime import timedelta
+from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.db import connection
@@ -7,6 +8,8 @@ from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
 
+from portrait.constants import RsvMotivators
+from portrait.endpoints.selectionService.utils.projectToResultsMap import calculate_project_type_score
 from portrait.models import (
     Participants,
     Results,
@@ -18,6 +21,13 @@ from portrait.models import (
 from ..base import BaseTestCase
 
 TODAY = timezone.localdate()
+
+
+def test_project_type_score_accepts_decimal_results_and_missing_fields():
+    profile = {RsvMotivators.CREATIVITY: Decimal("700"), RsvMotivators.RECOGNITION: Decimal("500")}
+    result = calculate_project_type_score(profile, "media")
+    assert result["score"] == 0.25
+    assert result["details"] == {"competencies": None, "motivators": 0.25, "values": None}
 
 
 def create_interests_tables():

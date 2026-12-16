@@ -1,8 +1,9 @@
 .Tooltip {
     position: relative;
     display: inline-flex;
-    cursor: default;
+    cursor: pointer;
     .tooltip {
+        cursor: default;
         position: absolute;
         z-index: 1000;
 

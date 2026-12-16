@@ -2,6 +2,7 @@
 import secrets
 from pathlib import Path
 
+from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction
 
@@ -45,11 +46,12 @@ SEED = 20261212
 
 
 class Command(BaseCommand):
-    help = 'Подготовка пяти демонстрационных студенческих профилей'
+    help = 'Подготовка пяти демонстрационных профилей и создание аккаунтов студентов'
 
     def handle(self, *args, **options):
         usernames = list(TARGETS)
         target_ids = list(TARGETS.values())
+        DjangoUser = get_user_model()
 
         accounts = {
             account.django_user.username: account
@@ -57,9 +59,10 @@ class Command(BaseCommand):
                 django_user__username__in=usernames
             ).select_related('django_user')
         }
-
-        if set(accounts) != set(usernames):
-            raise CommandError('Не найдены все пять аккаунтов student_3–student_7.')
+        django_users = {
+            user.username: user
+            for user in DjangoUser.objects.filter(username__in=usernames)
+        }
 
         participants = {
             p.part_id: p
@@ -79,6 +82,14 @@ class Command(BaseCommand):
                 raise CommandError(
                     f'{username} уже привязан к неожиданному участнику '
                     f'{account.participant_id}.'
+                )
+
+        for username, django_user in django_users.items():
+            if username not in accounts and (
+                django_user.is_staff or django_user.is_superuser
+            ):
+                raise CommandError(
+                    f'Логин {username} занят привилегированной учётной записью.'
                 )
 
         occupied = PortraitUser.objects.filter(
@@ -192,6 +203,7 @@ class Command(BaseCommand):
         generated_interests = 0
         generated_competencies = 0
         generated_values = 0
+        created_accounts = 0
 
         try:
             with transaction.atomic():
@@ -212,6 +224,24 @@ class Command(BaseCommand):
                     existing_interest_ids = {
                         row[0] for row in cursor.fetchall()
                     }
+
+                for username, participant_id in TARGETS.items():
+                    if username in accounts:
+                        continue
+
+                    django_user = django_users.get(username)
+                    if django_user is None:
+                        django_user = DjangoUser.objects.create_user(
+                            username=username
+                        )
+
+                    account = PortraitUser.objects.create(
+                        django_user=django_user,
+                        account_type=PortraitUser.AccountType.STUDENT,
+                        participant=participants[participant_id],
+                    )
+                    accounts[username] = account
+                    created_accounts += 1
 
                 for username, participant_id in TARGETS.items():
                     plan = plans[username]
@@ -270,7 +300,8 @@ class Command(BaseCommand):
             raise
 
         self.stdout.write(self.style.SUCCESS('Демонстрационные профили обновлены.'))
-        self.stdout.write(f'Перепривязано аккаунтов: {len(TARGETS)}')
+        self.stdout.write(f'Создано аккаунтов: {created_accounts}')
+        self.stdout.write(f'Обработано аккаунтов: {len(TARGETS)}')
         self.stdout.write(f'Дозаполнено компетенций: {generated_competencies}')
         self.stdout.write(f'Добавлено ценностей: {generated_values}')
         self.stdout.write(f'Добавлено связей интересов: {generated_interests}')
