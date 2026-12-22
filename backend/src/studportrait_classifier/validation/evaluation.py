@@ -173,26 +173,29 @@ def summary(rows, gold, original_gold, pred, scores, cuts, folds, excluded):
     return result
 
 
-def paired_intervals(rows, gold, predictions):
-    """Пересэмплируем группы готовых внешних прогнозов попарно, без повторного обучения."""
-    groups, group_ids = np.unique(groups_for(rows), return_inverse=True)
+def grouped_intervals(gold, predictions, group_ids, baseline):
+    """Парный бутстреп разницы micro-F1 по заданным группам, без повторного обучения."""
+    groups, indices = np.unique(group_ids, return_inverse=True)
     rng = np.random.default_rng(SEED)
     sample = rng.integers(len(groups), size=(BOOTSTRAP_ROUNDS, len(groups)))
-    differences = {}
-    for kind, cols in GROUPS.items():
-        y = gold[:, cols]
-        estimates = {}
-        for name, predicted in predictions.items():
-            p = predicted[:, cols]
-            totals = []
-            for match in (p & y, p & ~y, ~p & y):
-                by_group = np.bincount(group_ids, weights=match.sum(axis=1))
-                totals.append(by_group[sample].sum(axis=1))
-            tp, fp, fn = totals
-            estimates[name] = 2 * tp / np.maximum(1, 2 * tp + fp + fn)
-        reference = estimates[REFIT]
-        differences[kind] = {k: np.quantile(v - reference, [.025, .975]).tolist() for k, v in estimates.items()}
-    return differences
+    estimates = {}
+    for name, predicted in predictions.items():
+        totals = []
+        for match in (predicted & gold, predicted & ~gold, ~predicted & gold):
+            by_group = np.bincount(indices, weights=match.sum(axis=1))
+            totals.append(by_group[sample].sum(axis=1))
+        tp, fp, fn = totals
+        estimates[name] = 2 * tp / np.maximum(1, 2 * tp + fp + fn)
+    reference = estimates[baseline]
+    return {k: np.quantile(v - reference, [.025, .975]).tolist() for k, v in estimates.items()}
+
+
+def paired_intervals(rows, gold, predictions):
+    groups = groups_for(rows)
+    return {
+        kind: grouped_intervals(gold[:, cols], {k: p[:, cols] for k, p in predictions.items()}, groups, REFIT)
+        for kind, cols in GROUPS.items()
+    }
 
 
 def action_checks(rows, gold, active, excluded):

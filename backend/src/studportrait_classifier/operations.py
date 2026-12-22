@@ -45,7 +45,7 @@ def sentence_actions(words, stems, stem):
     return actions
 
 
-def _scan(words, starts, actions, anchor, direction):
+def _scan(words, starts, actions, anchor, direction, connectors=()):
     modifiers = 0
     clause = starts[anchor]
     for distance in range(1, ACTION_WINDOW + 1):
@@ -59,7 +59,7 @@ def _scan(words, starts, actions, anchor, direction):
             if direction > 0 and word.endswith(DEPENDENT_ACTION_ENDINGS):
                 break  # «Регламент проведения занятий», «материалы разработки».
             return actions[pos]
-        if word in ACTION_LINK_WORDS:
+        if word in ACTION_LINK_WORDS or pos in connectors:
             continue
         if adjective_like(word) and modifiers < MAX_PHRASE_MODIFIERS:
             modifiers += 1
@@ -81,12 +81,12 @@ def _after_modifier(words, starts, actions, end):
     return None
 
 
-def nearest_action(words, starts, actions, start, end):
+def nearest_action(words, starts, actions, start, end, *, connectors=()):
     """При равном расстоянии выбираем обычный порядок «глагол + объект»."""
     if start and words[start - 1] in {"на", "в", "через", "из", "для", "по", "о", "об", "к"}:
         return None
-    left = _scan(words, starts, actions, start, -1)
-    right = _scan(words, starts, actions, end - 1, 1) or _after_modifier(words, starts, actions, end)
+    left = _scan(words, starts, actions, start, -1, connectors)
+    right = _scan(words, starts, actions, end - 1, 1, connectors) or _after_modifier(words, starts, actions, end)
     if left and right:
         return left if start - left.position <= right.position - end + 1 else right
     return left or right

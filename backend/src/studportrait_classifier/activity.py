@@ -167,6 +167,8 @@ def _digital_grade(words, start, end, phrase, reason, field, clause, direct):
             if any(w.startswith(CONTEXT_MARKERS["existing"]) for w in words[pos + 1:start]):
                 return Grade.OTHER_ROLE, "existing_channel"
             return Grade.DIRECT, "coordinated_creation"
+        if direct and reason == "creation_of_object" and word.startswith("организаци") and "для" in words[max(clause, pos - 4):pos]:
+            continue  # «Создать для общественной организации сайт».
         if word.startswith(OTHER_DIGITAL_OPERATION + SOFTWARE_REFERENCE + RUN_ACTIVITY):
             return Grade.OTHER_ROLE, "other_operation"
         if word in CLAUSE_LINKS or word.startswith(CONTEXT_MARKERS["creation"] + CHANGE):
@@ -369,6 +371,13 @@ def assess(words, starts, match, field, kind, *, contextual=True, coordinated=Fa
     return decision
 
 
+def mark_component(hit, reason, *, keep_product):
+    """Вспомогательная работа может оставаться самостоятельным результатом в выдаче."""
+    if keep_product and hit["feature"].startswith("product:"):
+        hit["product_class"] = hit["signal_class"]
+    set_grade(hit, Grade.AUXILIARY, reason)
+
+
 def group_components(decisions, text, field, local, active, *, linked=True):
     """Связываем материал с конкретной работой. У отдельного результата сохраняется своя метка."""
     if SEPARATE.search(text):
@@ -384,6 +393,4 @@ def group_components(decisions, text, field, local, active, *, linked=True):
         if (handout or (lesson and LESSON_SUPPORT.search(phrase))
                 or (SOFTWARE in active and phrase in TECHNICAL_DOCS)
                 or (VIDEO in scope and script)):
-            if field == "desired_product" and hit["feature"].startswith("product:"):
-                hit["product_class"] = hit["signal_class"]
-            set_grade(hit, Grade.AUXILIARY, "part_of_task")
+            mark_component(hit, "part_of_task", keep_product=field == "desired_product")

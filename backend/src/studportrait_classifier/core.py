@@ -9,7 +9,7 @@ from bisect import bisect_left
 from collections import defaultdict
 from functools import lru_cache
 import re
-from typing import Any, Iterable, Mapping
+from typing import Any, Iterable, Mapping, NamedTuple
 
 from nltk.stem.snowball import RussianStemmer
 
@@ -40,7 +40,8 @@ TOPIC_WEIGHTS = {
     "roadmap_activities": .35, "result_indicators": .40,
 }
 FIELDS = tuple(TOPIC_WEIGHTS)
-CLASSIFIER_VERSION = "1.10.0"
+CLASSIFIER_VERSION = "1.13.0"
+DEFAULT_LANGUAGE = object()
 NEGATIONS = frozenset({"не", "без", "исключается", "отсутствие"})
 
 
@@ -196,12 +197,12 @@ def _sentence_tokens(sentence, *, work=False):
     return words, starts
 
 
-def _sentences(project, parts=None):
+def _sentences(project, parts=None, *, outcomes=False):
     if parts is None:
         parts = ((source, _field(project, source)) for source in FIELDS)
     for position, (source, text) in enumerate(parts):
         for field, part in sections(source, text):
-            for sentence, scope in work_sections(part, SENTENCE_BOUNDARY):
+            for sentence, scope in work_sections(part, SENTENCE_BOUNDARY, outcomes=outcomes):
                 words, starts = _sentence_tokens(sentence)
                 if words:
                     yield position, source, field, sentence, words, starts, tuple(map(stem, words)), scope
@@ -291,7 +292,7 @@ def _object_index():
     return objects
 
 
-def _object_actions(words, starts, stems, actions):
+def _object_actions(words, starts, stems, bind):
     """Проверяем действие на обеих сторонах объекта, включая словоформы вне прямого индекса."""
     index = _object_index()
     for start, token in enumerate(stems):
@@ -299,11 +300,10 @@ def _object_actions(words, starts, stems, actions):
             end = _phrase_end(words, stems, start, pattern, allow_modifiers=True)
             if end is None or starts[start] != starts[end - 1]:
                 continue
-            action = nearest_action(words, starts, actions, start, end)
-            if not action or action.key != key:
-                continue
-            pos = action.position
-            yield (code, phrase, min(pos, start), max(end, pos + 1), False), action
+            for action in bind(start, end):
+                if action.key == key:
+                    pos = action.position
+                    yield (code, phrase, min(pos, start), max(end, pos + 1), False), action
 
 
 def _digital_actions(words, actions, match, action):
@@ -334,66 +334,120 @@ def _digital_operation(words, match, action):
     return DIGITAL_ACTIONS[action.role], " ".join(words[first:last]), first, last, False
 
 
-def _activity_matches(words, starts, stems, index, actions):
+def _activity_matches(words, starts, stems, index, actions, bind):
     for match in _match_sentence(words, stems, index):
         yield match, actions[match[2]] if actions else None
     if actions:
-        yield from _object_actions(words, starts, stems, actions)
+        yield from _object_actions(words, starts, stems, bind)
 
 
-def _product_actions(words, starts, stems, products, actions):
+def _product_actions(words, matches, bind):
     """В перечне «игру или сайт надо создать» одно действие относится к обоим объектам."""
     bound = []
     following = {}
-    for match in reversed(list(_product_matches(words, stems, products))):
+    for match in reversed(matches):
         start, end = match[2:4]
-        action = nearest_action(words, starts, actions, start, end) if actions else None
+        candidates = bind(start, end) if bind else ()
+        # У «разработать и продвигать» создание продукта и продвижение имеют общий объект.
+        action = next((a for a in candidates if a.role in {"create", "change"}), next(iter(candidates), None))
         if not action and end < len(words) and words[end] in COORDINATORS:
             action = following.get(end + 1)
         if action and action.position >= end and action.role == "create":
             following[start] = action
-        bound.append((match, action))
+        bound.append((match, action, candidates))
     yield from reversed(bound)
 
 
-def _work_matches(words, starts, stems, field, contextual):
+def _work_matches(words, starts, stems, field, contextual, language, sentence):
     _, activity_index, products = _indexes()
-    actions = sentence_actions(words, stems, stem) if contextual else None
+    actions, bind, evaluate = None, None, assess
+    analysis = None
     if contextual:
+        actions = sentence_actions(words, stems, stem)
         stems = _resolve_digital_object(words, stems)
+        if language is None:
+            def bind(start, end):
+                local = nearest_action(words, starts, actions, start, end)
+                return (local,) if local else ()
+        else:
+            analysis = language.analyze(words, starts, actions, stems, text=sentence)
+            actions, bind, evaluate = analysis.actions, analysis.bindings, analysis.assess
     seen = set()
-    for match, action in _activity_matches(words, starts, stems, activity_index, actions):
+    for match, action in _activity_matches(words, starts, stems, activity_index, actions, bind):
         key = (match[0], match[2], match[3])
         if key in seen:
             continue
         seen.add(key)
-        hit = assess(words, starts, match, field, "activity", contextual=contextual, action=action)
-        yield match[2], "activity", match[0], hit
+        hit = evaluate(words, starts, match, field, "activity", contextual=contextual, action=action)
+        # У «сделать презентацию либо курс» общий глагол не объединяет варианты.
+        anchor = match[3] - 1 if action and action.position == match[2] else match[2]
+        yield anchor, "activity", match[0], hit
     output_ends = set()
-    for match, action in _product_actions(words, starts, stems, products, actions):
+    named_products = set()
+    matches = list(_product_matches(words, stems, products))
+    names, roles = {}, ()
+    if analysis and language.outcomes:
+        from .outcomes import additional_candidates, expand_outcomes, mark_name
+        names, roles = expand_outcomes(analysis, field, matches)
+    for match, action, candidates in _product_actions(words, matches, bind):
         start, end = match[2:4]
-        for candidate in _digital_actions(words, actions, match, action):
+        named_products.update(range(start, end))
+        for candidate in dict.fromkeys((*_digital_actions(words, actions, match, action), *candidates)):
             operation = _digital_operation(words, match, candidate)
             if operation and (operation[0], operation[2], operation[3]) not in seen:
                 seen.add((operation[0], operation[2], operation[3]))
-                hit = assess(words, starts, operation, field, "activity", action=candidate)
-                yield operation[2], "activity", operation[0], hit
+                hit = evaluate(words, starts, operation, field, "activity", action=candidate)
+                yield start, "activity", operation[0], hit
         # Общий глагол переносим только с подтверждённого соседнего результата.
         coordinated = start - 1 in output_ends and words[start - 1] in COORDINATORS
-        hit = assess(words, starts, match, field, "product", contextual=contextual, coordinated=coordinated, action=action)
+        hit = evaluate(words, starts, match, field, "product", contextual=contextual, coordinated=coordinated, action=action)
+        if match in names:
+            mark_name(hit, names[match])
         if hit["accepted"]:
             output_ends.add(end)
         yield start, "product", match[0], hit
+    if analysis and language.patterns:
+        yield from analysis.contextual_matches(field, named_products, seen)
+    if analysis and language.outcomes:
+        yield from additional_candidates(analysis, field, roles, seen)
 
 
-def _work_groups(words, starts, stems, field, contextual):
+class _WorkGroup(NamedTuple):
+    """Фрагмент одного поручения. Соседние поля и варианты задания сохраняют свои границы."""
+    position: int
+    field: str
+    text: str
+    hits: list
+    local: set[str]
+    alternative: bool
+
+
+def _work_groups(words, starts, stems, field, contextual, language, sentence):
     """Связанные части одного задания объединяются только внутри одного варианта."""
     boundaries = [pos for pos, word in enumerate(words) if word in ALTERNATIVES]
+    # «К занятию сделать слайды, отдельно снять видео» сохраняет слайды в составе занятия.
+    separate = []
+    if contextual and language and language.clauses:
+        separate = [pos for pos, word in enumerate(words) if word == "отдельно"]
+    edges = [0, *separate, len(words)]
     branches = defaultdict(list)
-    for start, kind, code, hit in _work_matches(words, starts, stems, field, contextual):
+    for start, kind, code, hit in _work_matches(words, starts, stems, field, contextual, language, sentence):
         branch = bisect_left(boundaries, start)
-        branches[branch].append((kind, code, hit))
-    return branches.values()
+        part = bisect_left(separate, start)
+        branches[branch, part].append((kind, code, hit))
+    if not branches and contextual and language and language.outcomes:
+        # Для уточнения состава отчёта доступно только соседнее предложение.
+        yield " ".join(words), [], False
+        return
+    alternative = len({branch for branch, _ in branches}) > 1
+    for (branch, part), hits in branches.items():
+        left, right = edges[part:part + 2]
+        if contextual and language and language.outcomes and boundaries:
+            if branch:
+                left = max(left, boundaries[branch - 1] + 1)
+            if branch < len(boundaries):
+                right = min(right, boundaries[branch])
+        yield " ".join(words[left:right]), hits, alternative
 
 
 def _mark_alternative_products(hits):
@@ -408,11 +462,15 @@ def _mark_alternative_products(hits):
             hit["alternative"] = True
 
 
-def _text_decisions(project, diagnostics, terms, *, parts=None, contextual=True, merge=True, linked=True):
+def _text_decisions(project, diagnostics, terms, *, parts=None, contextual=True, merge=True, linked=True, language=DEFAULT_LANGUAGE):
     """Единственный разбор для выдачи, диагностики и сравнений по фрагментам."""
+    if contextual and language is DEFAULT_LANGUAGE:
+        from .language_index import default_analyzer
+        language = default_analyzer()
     topics = _indexes()[0]
     pending, active = [], set()
-    for pos, source, field, sentence, words, starts, stems, scope in _sentences(project, parts):
+    outcomes = bool(contextual and language and language.outcomes)
+    for pos, source, field, sentence, words, starts, stems, scope in _sentences(project, parts, outcomes=outcomes):
         if terms is not None:
             collect_terms(terms, words, stems, starts, TOPIC_WEIGHTS[field])
         for match in _match_sentence(words, stems, topics):
@@ -425,31 +483,39 @@ def _text_decisions(project, diagnostics, terms, *, parts=None, contextual=True,
         # Для тем сохраняются исходные границы признаков обученной модели.
         if ")" in sentence or ":" in sentence:
             _, starts = _sentence_tokens(sentence, work=True)
-        groups = _work_groups(words, starts, stems, field, contextual)
-        for hits in groups:
+        groups = _work_groups(words, starts, stems, field, contextual, language, sentence)
+        for text, hits, alternative in groups:
             if contextual and scope:
                 for _, _, hit in hits:
                     if hit["accepted"]:
                         set_grade(hit, Grade.OTHER_ROLE, scope)
-            local = {hit["activity"] for _, _, hit in hits if hit["accepted"]}
-            active.update(local)
             for _, _, hit in hits:
                 hit["source"] = source
                 if diagnostics:
                     hit.update(section=field, context=sentence, position=pos)
-            pending.append((" ".join(words), field, local, hits, len(groups) > 1))
+            pending.append(_WorkGroup(pos, field, "" if scope and contextual else text, hits, set(), alternative))
 
-    for text, field, local, hits, alternative in pending:
+    if outcomes:
+        from .outcomes import confirm_group, confirm_reports
+        confirm_reports(pending)
+    for group in pending:
+        group.local.update(h["activity"] for _, _, h in group.hits if h["accepted"])
+        active.update(group.local)
+    for group in pending:
+        scope = group.local if group.alternative else active
+        if outcomes:
+            confirm_group(group, scope, merge=merge)
         if merge:
-            group_components((hit for _, _, hit in hits), text, field, local, local if alternative else active, linked=linked)
-        if alternative:
-            _mark_alternative_products(hits)
-        yield from hits
+            group_components((hit for _, _, hit in group.hits), group.text, group.field, group.local, scope, linked=linked)
+        if group.alternative:
+            _mark_alternative_products(group.hits)
+        yield from group.hits
 
 
-def classify_project(project: Any, *, diagnostics: bool = False, use_topic_model: bool = True) -> dict:
+def classify_project(project: Any, *, diagnostics: bool = False, use_topic_model: bool = True, language=DEFAULT_LANGUAGE) -> dict:
     """Получает объект ServiceLearningProject ИЛИ dict, возвращает JSON-совместимый профиль.
 
+    По умолчанию используется локальный анализатор. Явное language=None оставляет базовые правила для сравнения.
     Не изменяет исходный объект и не делает запросов в БД. Предполагаемые
     компетенции/мотиваторы/ценности НЕ определяет по тексту проекта.
     """
@@ -468,16 +534,16 @@ def classify_project(project: Any, *, diagnostics: bool = False, use_topic_model
     unknown_categories = []
     decisions = []
 
-    def record(kind: str, code: str, strength: float, field: str, phrase: str, signal_class=None) -> None:
+    def record(kind: str, code: str, strength: float, field: str, phrase: str, signal_class=None, matched=None) -> None:
         key = f"{kind}:{code}"
         dest = scores[kind]
         dest[code] = max(dest.get(code, 0.0), strength)
         per_source[key].add(field)
-        item = {"source": field, "phrase": phrase, "strength": round(strength, 3)}
+        item = {"source": field, "phrase": matched or phrase, "strength": round(strength, 3)}
         if signal_class is not None:
             item["signal_class"] = signal_class
         if field in FIELDS:
-            matched_phrases[phrase] = None
+            matched_phrases[matched or phrase] = None
         elif field == "topic_model":
             # Объяснение модели содержит отдельные слова из разных мест текста.
             matched_phrases.update(dict.fromkeys(phrase.split()))
@@ -497,19 +563,20 @@ def classify_project(project: Any, *, diagnostics: bool = False, use_topic_model
             record("interest", code, strength, "categories", DOBRO_DIRECTIONS[id_])
 
     terms = {} if use_topic_model else None
-    for kind, code, decision in _text_decisions(project, diagnostics, terms):
+    for kind, code, decision in _text_decisions(project, diagnostics, terms, language=language):
         if diagnostics:
             decisions.append(decision)
         if not decision["accepted"]:
             if grade := decision.get("product_class"):
-                record("product", code, grade / MAX_GRADE, decision["source"], decision["phrase"], grade)
+                record("product", code, grade / MAX_GRADE, decision["source"], decision["phrase"], grade,
+                       decision.get("matched_text"))
             continue
         strength, field, phrase = decision["final_strength"], decision["source"], decision["phrase"]
-        record(kind, code, strength, field, phrase, decision.get("signal_class"))
+        record(kind, code, strength, field, phrase, decision.get("signal_class"), decision.get("matched_text"))
         if kind == "product":
             if decision.get("alternative"):
                 alternatives.add(PRODUCT_PHRASES[code][phrase])
-            record("activity", decision["activity"], strength, field, phrase, decision["signal_class"])
+            record("activity", decision["activity"], strength, field, phrase, decision["signal_class"], decision.get("matched_text"))
         elif kind == "interest" and decision["reason"] == "purpose_of_output":
             product_topics[code] = max(product_topics.get(code, 0), strength)
 

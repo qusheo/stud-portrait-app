@@ -94,3 +94,10 @@ bitsandbytes==0.49.2
 tokenizers==0.22.2
 transformers==5.3.0
 locust==2.47.0
+
+# Разбор русских текстов и воспроизводимая сборка лингвистического индекса
+pymorphy3==2.0.6
+pymorphy3-dicts-ru==2.4.417150.4580142
+yargy==0.16.0
+ruwordnet==0.0.6
+SQLAlchemy==1.4.54

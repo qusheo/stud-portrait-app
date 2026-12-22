@@ -149,7 +149,8 @@ def test_model_can_strengthen_a_topic_without_assigning_professional_work(dobro_
 def test_preview_keeps_all_phrases_but_groups_classes(dobro_cards):
     profile = classify_project(dobro_cards[5721]["project"])
     assert profile["activity_labels"] == [
-        "Подготовка материалов", "Графический дизайн", "Проведение опроса", "Ведение соцсетей", "Создание видео",
+        "Подготовка материалов", "Анализ данных", "Графический дизайн", "Просвещение о здоровье",
+        "Проведение опроса", "Ведение соцсетей", "Создание видео",
     ]
     assert profile["product_labels"] == [
         "Презентация", "Материалы", "Публикации", "Сценарий", "Инфографика",

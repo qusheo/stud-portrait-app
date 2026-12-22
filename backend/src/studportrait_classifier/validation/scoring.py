@@ -7,7 +7,7 @@ from sklearn.linear_model import LogisticRegression
 
 from studportrait_classifier import classify_project
 from studportrait_classifier.activity import MAX_GRADE, MIN_ACTION_GRADE, NON_TASK
-from studportrait_classifier.core import tokens
+from studportrait_classifier.core import DEFAULT_LANGUAGE, tokens
 from .corpus import CODES, GROUPS, SEED, fragments
 from .neural import E5, TINY, encode_fragments, profile_phrases, verify
 from .signals import ABSENT, ACTION, ordinal
@@ -17,8 +17,14 @@ LEVELS = np.arange(-MAX_GRADE, MAX_GRADE + 1)
 QUANTILES = (.025, .1, .2, .8, .9, .975)
 
 
-def fixed_scores(rows, use_model):
-    profiles = [classify_project(r["project"], use_topic_model=use_model) for r in rows]
+def fixed_scores(rows, use_model, *, language=DEFAULT_LANGUAGE, audit=None):
+    profiles = []
+    for row in rows:
+        profile = classify_project(row["project"], use_topic_model=use_model, language=language,
+                                   diagnostics=audit is not None)
+        if audit is not None:
+            audit(row["id"], profile.pop("diagnostics"))
+        profiles.append(profile)
     return np.array([[p[group].get(code, 0) for group, code in CODES] for p in profiles])
 
 

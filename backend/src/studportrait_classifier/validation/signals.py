@@ -33,12 +33,13 @@ def _topic_grade(hit):
     return Grade.EXCLUDED if hit["reason"] == "negated" else Grade.OTHER_ROLE
 
 
-def ordinal(project, *, context=True, merge=True, linked=True):
+def ordinal(project, *, context=True, merge=True, linked=True, language=core.DEFAULT_LANGUAGE):
     """Максимум по свидетельствам. Повторы проверяются отдельным экспериментом."""
     chunks = list(fragments(project))
     by_fragment = np.full((len(chunks), len(CODES)), ABSENT, dtype=np.int8)
     unique = defaultdict(set)
-    decisions = core._text_decisions(project, True, None, parts=chunks, contextual=context, merge=merge, linked=linked)
+    decisions = core._text_decisions(project, True, None, parts=chunks, contextual=context, merge=merge,
+                                     linked=linked, language=language)
     for kind, code, hit in decisions:
         pos = hit["position"]
         if kind == "interest":

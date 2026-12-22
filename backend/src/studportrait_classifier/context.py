@@ -8,6 +8,8 @@ from .lexicon import (
     OBJECT_NOUNS, PHRASE_MODIFIERS, SOURCE_ASSET_PHRASES, SUBSEQUENT_USE_MARKERS, WORK_MEDIA,
 )
 
+# Формы «готовят» и «готовить» обозначают работу, в отличие от «готовый сайт».
+READY_ATTRIBUTE = re.compile(r"готов(?:а|о|ы|ый|ое|ая|ые|ого|ой|ому|ую|ым|ом|ых|ыми)?")
 SPECIFICATION = re.compile(r"\b(?:(?:визуальн|кликабельн)\w* прототип|техническ\w* задани\w*|тз на|обуч\w* работ\w* с|работ\w* с)\b")
 EXPLAINED_ACTION = re.compile(
     r"\b(?:урок|заняти|видео|ролик|мастер класс|презентаци|памятк|сценари|инструкци|стать[яиюе])\w*"
@@ -46,16 +48,31 @@ _DIGITAL_HEADER = re.compile(r"\b(?:приложени\w*|сайт\w*|платф
 _TASK_INTRO = re.compile(r"^(?:студент\w*|команд\w*|обучающ\w*|необходимо|требуется|предстоит|задачи|результат)\b", re.I)
 
 
-def work_sections(text, boundary):
-    """Сохраняем вид перечисления до конца предложения, в том числе через «;»."""
+_FUNCTION_HEADING = re.compile(
+    r"(?:(?:что (?:умеет|позволяет|делает)|как работает) (?:сайт|платформа|бот|сервис|приложение)|"
+    r"(?:функции|возможности|функционал) (?:сайта|платформы|бота|сервиса|приложения))\s*:?$", re.I,
+)
+_LABELED_FEATURE = re.compile(r"^[-–—•\s]*(?:\w+[-/ ]+){0,5}\w+\s*:\s*\S")
+_NEW_ASSIGNMENT = re.compile(r"^(?:отдельно|подготовить|создать|разработать|провести|задание|итог|продукт)\b", re.I)
+
+
+def work_sections(text, boundary, *, outcomes=False):
+    """Удерживаем назначение списка до новой задачи или конца однородных пунктов."""
     scope = None
+    feature_list = False
     digital_header = False
     start = 0
     for delimiter in boundary.finditer(text + "."):
         sentence = text[start:delimiter.start()].strip()
         start = delimiter.end()
-        if _TASK_INTRO.search(sentence):
-            scope = None
+        if _TASK_INTRO.search(sentence) or (feature_list and _NEW_ASSIGNMENT.search(sentence)):
+            scope, feature_list = None, False
+        if outcomes and _FUNCTION_HEADING.fullmatch(sentence):
+            scope, feature_list = "automated_function", True
+        elif feature_list and _LABELED_FEATURE.match(sentence):
+            scope = "automated_function"
+        elif feature_list and sentence and not scope:
+            feature_list = False
         if _SUBJECT_LIST.search(sentence):
             scope = "subject_of_lesson"
         elif _FEATURE_LIST.search(sentence) or (
@@ -66,9 +83,12 @@ def work_sections(text, boundary):
             yield sentence, scope
         if _DIGITAL_HEADER.search(sentence):
             digital_header = True
-        if any(c in delimiter[0] for c in ".!?") or "\n\n" in delimiter[0]:
+        paragraph_end = "\n\n" in delimiter[0]
+        if paragraph_end:
+            feature_list = False
+        if paragraph_end or any(c in delimiter[0] for c in ".!?"):
             scope = None
-            if "\n\n" in delimiter[0] or _TASK_INTRO.search(sentence):
+            if paragraph_end or _TASK_INTRO.search(sentence):
                 digital_header = False
 
 
@@ -272,7 +292,7 @@ def evidence_role(words, start, end, *, field, kind, code, phrase, clause_start=
     if (EXPLAINED_ACTION.search(" ".join(words[left:start]))
             or purpose_start(words, start, clause_start, work=kind != "interest") is not None):
         return "topic_context", "purpose_of_output"
-    if (before and before[-1].startswith(("модул", "платформ", "сервис", "систем"))
+    if (before and before[-1].startswith(("модул", "платформ", "сервис", "систем", "алгоритм"))
             and code not in {"software_development", "programming"}):
         return "topic_context", "purpose_of_output"
     if kind != "interest" and _external_action(words, start, end, before):
@@ -312,7 +332,7 @@ def evidence_role(words, start, end, *, field, kind, code, phrase, clause_start=
         # В длинном перечне на левой границе окна может остаться второй глагол пары.
         created = shared_output_action(words, left)
     existing = any(word.startswith("существующ") for word in modifiers)
-    ready = any(word.startswith("готов") for word in modifiers)
+    ready = any(READY_ATTRIBUTE.fullmatch(word) for word in modifiers)
     named_output = kind == "product" and field == "desired_product"
     if (existing or (ready and not named_output)) and not created:
         return "reused_asset", "existing_object"
