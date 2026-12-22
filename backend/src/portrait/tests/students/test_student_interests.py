@@ -80,12 +80,12 @@ class StudentInterestsTests(BaseTestCase):
         )
         self.assertEqual(response.status_code, 400)
 
-    def test_get_student_not_found(self):
+    def test_get_foreign_student_does_not_reveal_existence(self):
         self.login()
         response = self.client.get(
             reverse('get_student_interests'), {'student_id': 999999}
         )
-        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.status_code, 403)
 
     def test_get_empty_interests(self):
         self.login()

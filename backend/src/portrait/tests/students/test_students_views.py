@@ -339,6 +339,12 @@ class StudentByIdTests(BaseTestCase):
         self.assertEqual(len(duplicates), 1)
         self.assertEqual(duplicates[0]['rsv_id'], 'SB002')
 
+        student = authorized_client("student", self.participant)
+        with patch('portrait.endpoints.entities.students.fetch_student_interests', return_value=[]):
+            own = student.get(reverse('student_by_id'), {'student_id': self.participant.pk})
+        self.assertEqual(own.status_code, 200)
+        self.assertEqual(own.json()['data']['duplicate_account'], [])
+
 
 class AnalyzeTransfersTests(BaseTestCase):
     def setUp(self):

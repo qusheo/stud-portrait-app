@@ -7,7 +7,6 @@ from .endpoints import (
     audit,
     dataload,
     datasesh,
-    access,
 )
 from .endpoints.entities import students
 from .endpoints.entities import student_interests

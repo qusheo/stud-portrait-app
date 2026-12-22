@@ -202,6 +202,8 @@ def logout_view(request):
 
 def permissions_for_account_type(account_type):
     permissions = dict.fromkeys(ACCESS_PERMISSION_KEYS, False)
+    if account_type not in PortraitUser.AccountType.values:
+        return permissions
 
     # Администратор и ЦК имеют полный административный доступ.
     if account_type in (
@@ -209,6 +211,13 @@ def permissions_for_account_type(account_type):
         PortraitUser.AccountType.CENTRE,
     ):
         permissions = dict.fromkeys(ACCESS_PERMISSION_KEYS, True)
+
+    elif account_type == PortraitUser.AccountType.TEACHER:
+        permissions.update({
+            "canViewPortrait": True,
+            "canViewSearch": True,
+            "canViewGrouping": True,
+        })
 
     # АУП получает аналитические права, загрузку данных, но не служебные разделы.
     elif account_type == PortraitUser.AccountType.INSTITUTION_ADMIN:

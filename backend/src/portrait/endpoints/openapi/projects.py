@@ -110,15 +110,15 @@ PROJECTS = {
         "post", "Подобрать студентов по требованиям или проекту",
         data(obj(total=INT, limit=INT, offset=INT, students=array(ref("Candidate")))),
         body=ref("StudentSelection"), errors=(400, 403, 404, 500),
-        description="Передайте требования и при необходимости один источник — projectId актуальной карточки "
-                    "или проверенный projectInput. Для projectInput требуется canViewSearch. "
+        description=SEARCH_ACCESS + " Передайте требования и при необходимости один источник — projectId актуальной карточки "
+                    "или проверенный projectInput. "
                     "При отсутствии требований и проекта возвращается список без оценки соответствия.",
     ),
     "project_recommendations": operation(
         "get", "Подобрать проекты студенту",
         data(obj(studentId=ID, personalizationComplete=BOOL, total=INT, limit=INT, projects=array(ref("Project")))),
         query=[STUDENT_ID, param("limit", {**ID, "maximum": 100, "default": 20})],
-        description="Пользователь со связанным участником получает только собственные рекомендации.",
+        description="Студент получает только собственные рекомендации. Для чужих требуется canViewPortrait.",
         errors=(400, 403, 404, 500),
     ),
 }

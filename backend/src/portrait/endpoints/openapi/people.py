@@ -72,18 +72,18 @@ SCHEMAS = {
 }
 
 ACCESS = {
-    "health": operation("get", "Проверить доступность API", obj("status", status=STRING), public=True),
-    "auth_csrf": operation("get", "Получить CSRF-токен", ok(csrfToken=STRING), public=True,
+    "health": operation("get", "Проверить доступность API", obj("status", status=STRING)),
+    "auth_csrf": operation("get", "Получить CSRF-токен", ok(csrfToken=STRING),
                            description="Сохраняйте cookie ответа и передавайте csrfToken в заголовке X-CSRFToken."),
     "auth_login": operation(
-        "post", "Создать сессию", ok(**ACCOUNT, message=STRING), public=True, errors=(400, 401, 403),
+        "post", "Создать сессию", ok(**ACCOUNT, message=STRING), errors=(400, 401, 403),
         body=obj("username", "password", username=STRING, password={**STRING, "format": "password", "writeOnly": True}),
         description="После входа Django обновляет CSRF-токен. Для следующего запроса получите новый токен.",
     ),
     "auth_current_user": operation("get", "Получить текущую учётную запись",
                                    ok(**ACCOUNT, email=STRING, first_name=STRING, last_name=STRING), errors=(403,)),
     "auth_logout": operation("post", "Завершить текущую сессию", ok(message=STRING, is_authenticated=BOOL),
-                             public=True, errors=(403,)),
+                             errors=(403,)),
     "user_permissions": operation("get", "Получить права текущего пользователя",
                                   ok(**ACCOUNT, permissions=obj(**dict.fromkeys(ACCESS_PERMISSION_KEYS, BOOL))),
                                   errors=(403,)),
@@ -103,6 +103,7 @@ STUDENTS = {
     ),
     "students_list": operation(
         "get", "Найти студентов", ok(data=array(ref("Student")), total=INT),
+        description="Студенту доступна только своя запись по student_id. Для поиска по списку требуется canViewPortrait.",
         query=[param("search", STRING, "ФИО или идентификатор"), param("student_id", ID),
                param("limit", {**INT, "default": 50})], errors=(500,),
     ),
@@ -148,8 +149,11 @@ TEACHERS = {
 }
 
 MATCHING = {
-    "matching_teachers_by_student": operation("get", "Подобрать преподавателей для студента",
-                                              data(OBJECT), description=STUB, errors=(500,)),
+    "matching_teachers_by_student": operation(
+        "get", "Подобрать преподавателей для студента", data(OBJECT),
+        query=[param("student_id", ID, "Студенту нужно указать собственный ID участника диагностики")],
+        description=STUB, errors=(400, 500),
+    ),
     "match_groups": operation("get", "Подобрать учебные команды", data(OBJECT), description=STUB, errors=(500,)),
     "matching_students": operation(
         "get", "Найти похожих студентов", data(obj(sourceStudentId=ID, total=INT, students=array(ref("Candidate")))),

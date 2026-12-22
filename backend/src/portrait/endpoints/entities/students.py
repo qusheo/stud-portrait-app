@@ -453,7 +453,7 @@ def get_student_by_id(request):
 
         mapping = StudentMapping.objects.filter(mapping_rsv=student.part_rsv_id).first()
         duplicate_mappings = StudentMapping.objects.none()
-        if mapping:
+        if mapping and request.access_permissions["canViewDuplicateAccounts"]:
             duplicate_mappings = StudentMapping.objects.filter(
                 mapping_stud_name=mapping.mapping_stud_name,
                 mapping_stud_gender=mapping.mapping_stud_gender,

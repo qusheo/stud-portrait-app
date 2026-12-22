@@ -73,6 +73,18 @@ def test_docs_require_a_session(name, kwargs):
     assert Client().get(reverse(name, kwargs=kwargs)).status_code == 401
 
 
+def test_catalogs_are_public_and_student_data_requires_a_session():
+    schema = build_schema()
+    for name in ("filter_options", "teacher_by_id", "teachers_table", "dobro_projects"):
+        operation = schema["paths"][reverse(name)]["get"]
+        assert operation["security"] == []
+        assert "401" not in operation["responses"]
+    for name in ("students_list", "student_results", "project_recommendations", "get_filter_options_with_counts"):
+        operation = schema["paths"][reverse(name)]["get"]
+        assert operation.get("security", schema["security"]) == [{"session": []}]
+        assert {"401", "403"} <= operation["responses"].keys()
+
+
 def test_local_ui_and_schema(signed_client):
     response = signed_client.get(reverse("swagger_ui"))
     assert response.status_code == 200

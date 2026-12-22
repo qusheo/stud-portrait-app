@@ -11,7 +11,6 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET
 
 from ....models import Participants, ServiceLearningProject
-from ...auth import get_portrait_account
 from ...entities.student_interests import fetch_student_interests
 from ...helpers.helpers import FIELDS, get_latest_results
 from ...selectionService.utils.projectToResultsMap import (
@@ -39,15 +38,6 @@ PROJECT_CARD_FIELDS = (
     "categories",
     "url",
 )
-
-
-def can_view_recommendations(request, student_id: int) -> bool:
-    """Студент видит только свои рекомендации; роли без participant — любые."""
-    account = get_portrait_account(request.user)
-    if account is None:
-        return False
-
-    return account.participant_id is None or account.participant_id == student_id
 
 
 def recommend_projects_for_student(student_id: int, limit: int = 20) -> dict:
@@ -137,18 +127,6 @@ def get_project_recommendations(request):
         limit = int(request.GET.get("limit", 20))
         if not 1 <= limit <= 100:
             raise ValueError("limit должен быть от 1 до 100")
-
-        if not request.user.is_authenticated:
-            return JsonResponse(
-                {"ok": False, "message": "Необходима авторизация"},
-                status=401,
-            )
-
-        if not can_view_recommendations(request, student_id):
-            return JsonResponse(
-                {"ok": False, "message": "Доступ запрещён"},
-                status=403,
-            )
 
         if not Participants.objects.filter(part_id=student_id).exists():
             return JsonResponse(

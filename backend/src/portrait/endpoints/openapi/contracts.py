@@ -73,16 +73,13 @@ def content(media_type, schema):
 
 
 def operation(method, summary, result, *, query=(), body=None, consumes=JSON, produces=JSON,
-              description="", errors=(), public=False, optional_body=False):
+              description="", errors=(), optional_body=False):
     """Обязательность полей внутри JSON и обязательность самого тела задаются отдельно."""
     success = {"description": "Успешный ответ", "content": content(produces, result)}
     if produces != JSON:
         success["headers"] = {"Content-Disposition": {"schema": STRING, "description": "Имя файла"}}
     responses = {"200": success}
-    statuses = set(errors)
-    if not public:
-        statuses.add(HTTPStatus.UNAUTHORIZED)
-    for status in sorted(statuses):
+    for status in sorted(set(errors)):
         responses[str(status)] = {"$ref": f"#/components/responses/Error{status}"}
     spec = {"summary": summary, "responses": responses}
     if description:
@@ -91,8 +88,6 @@ def operation(method, summary, result, *, query=(), body=None, consumes=JSON, pr
         spec["parameters"] = list(query)
     if body is not None:
         spec["requestBody"] = {"required": not optional_body, "content": content(consumes, body)}
-    if public:
-        spec["security"] = []
     return {method: spec}
 
 

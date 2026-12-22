@@ -7,6 +7,7 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.urls import reverse
 
+from ...access_control import PUBLIC_ROUTES
 from . import analytics, data, people, projects
 from .contracts import BOOL, INT, STRING, error_responses, obj
 
@@ -57,10 +58,17 @@ def _operation(pattern, tag, method, contract, path_params):
     spec = {**contract, "operationId": operation_id, "tags": [tag]}
     if path_params:
         spec["parameters"] = [*path_params, *spec.get("parameters", [])]
-    if method not in {"get", "head", "options"} and not getattr(pattern.callback, "csrf_exempt", False):
-        security = {} if spec.get("security") == [] else {"session": []}
-        spec["security"] = [{**security, "csrf": []}]
-        spec["responses"] = {**spec["responses"], "403": {"$ref": "#/components/responses/Error403"}}
+    public = pattern.name in PUBLIC_ROUTES
+    csrf = method not in {"get", "head", "options"} and not getattr(pattern.callback, "csrf_exempt", False)
+    spec["responses"] = dict(contract["responses"])
+    if public:
+        spec["security"] = []
+    else:
+        spec["responses"]["401"] = {"$ref": "#/components/responses/Error401"}
+    if csrf:
+        spec["security"] = [{"csrf": []} if public else {"session": [], "csrf": []}]
+    if csrf or not public:
+        spec["responses"]["403"] = {"$ref": "#/components/responses/Error403"}
     return spec
 
 
