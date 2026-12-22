@@ -1,3 +1,12 @@
+// В названии «ПрофиЛика» выравниваем П, р и ф по высоте букв Cormorant Infant.
+@font-face {
+	font-family: 'Gabriela Logo';
+	src: url('/fonts/gabriela-cyrillic.woff2') format('woff2');
+	unicode-range: U+041F, U+0440, U+0444;
+	size-adjust: 85%;
+	font-display: swap;
+}
+
 .Header {
 	cursor: default;
 	grid-area: header;
@@ -38,9 +47,11 @@
 			}
 
 			.logo-title {
-				font-size: 20px; //16
-				font-weight: 500; //500
-				font-family: Franklin Gothic Medium;
+				font-family: $font-logo;
+				font-size: 24px;
+				font-weight: 600;
+				font-synthesis: none;
+				line-height: 1.25;
 			}
 		}
 

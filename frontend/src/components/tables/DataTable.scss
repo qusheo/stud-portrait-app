@@ -205,7 +205,6 @@
         &--percentage {
             background: color-mix(in srgb, $percentage-background-end var(--percentage, 0%), $percentage-background-start);
             color: #204b22;
-            font-variant-numeric: tabular-nums;
         }
     }
 

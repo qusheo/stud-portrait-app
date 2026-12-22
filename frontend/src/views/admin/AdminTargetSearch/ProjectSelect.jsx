@@ -5,6 +5,8 @@ import { Select } from 'antd';
 import { ProjectService } from '@services';
 import { defaultQueryOptions } from '@utils/queryConfig';
 
+const projectTitleCollator = new Intl.Collator('ru', { sensitivity: 'base', ignorePunctuation: true, numeric: true });
+
 /**
  * @description Селектор проекта Добро.рф с поиском по названию и организации
  * @param {Object} props Параметры компонента
@@ -27,15 +29,13 @@ function ProjectSelect({ value, onChange, selectWidth }) {
         ...defaultQueryOptions
     });
 
-    const options = (data ?? []).map(project => ({
-        value: project.id,
-        label: `${project.id} — ${project.title}`
-    }));
+    const options = (data ?? []).map(project => ({ value: project.id, label: project.title }));
 
     // Выбранный проект может отсутствовать в текущей выдаче поиска
     if (value && !options.some(option => option.value === value.id)) {
-        options.unshift({ value: value.id, label: `${value.id} — ${value.title}` });
+        options.push({ value: value.id, label: value.title });
     }
+    options.sort((a, b) => projectTitleCollator.compare(a.label, b.label));
 
     return (
         <Select

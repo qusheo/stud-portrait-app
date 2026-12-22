@@ -51,6 +51,9 @@ $result-high-bgr: #dcfaef;
 
 //
 $font-gothic: Century Gothic;
+$font-cormorant-infant: 'Cormorant Infant', serif;
+$font-gabriela: 'Gabriela', serif;
+$font-logo: 'Gabriela Logo', $font-cormorant-infant;
 
 // mixins
 @mixin card-style { 
@@ -68,4 +71,5 @@ $font-gothic: Century Gothic;
     font-size: 14px;
     font-weight: 520;
     font-family: Candara;
+    font-variant-numeric: lining-nums tabular-nums;
 }

@@ -92,7 +92,7 @@ export function Header({ title, name, onAccountClick, onLogout }) {
                             height="55"
                             alt="Тюменский государственный университет"
                         />
-                        <span className="logo-title">ВУЗPortrait</span>
+                        <span className="logo-title">ПрофиЛика</span>
                     </div>
                     <span className="title">{title}</span>
                 </div>
