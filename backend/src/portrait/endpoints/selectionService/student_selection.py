@@ -8,9 +8,10 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from studportrait_classifier import classify_project
+from studportrait_classifier.specialties import SPECIALTY_ACTIVITY_NAMES, specialty_ids_by_activity
 from studportrait_classifier.unified import normalize_project_input
 
-from ...models import ParticipantsWithNames, ServiceLearningProject
+from ...models import ParticipantsWithNames, ServiceLearningProject, Specialties
 from ..auth import can_search_students
 from ..helpers.helpers import (
     DESCENDING_LEVELS,
@@ -107,6 +108,14 @@ def serialize_selection_student(row):
     }
 
 
+def parse_specialty_activities(value) -> set[str]:
+    if not isinstance(value, list) or any(
+        not isinstance(code, str) or code not in SPECIALTY_ACTIVITY_NAMES for code in value
+    ):
+        raise ValueError("specialtyActivities должен быть массивом кодов направлений подготовки")
+    return set(value)
+
+
 def find_students_by_requirements(
     requirements: dict[str, dict[str, str]] | None = None,
     specialty_ids: list[int] | None = None,
@@ -116,6 +125,7 @@ def find_students_by_requirements(
     project_id: int | None = None,
     institution: int | None = None,
     project_input: dict | None = None,
+    specialty_activities: set[str] | None = None,
 ) -> dict:
     if not 1 <= limit <= 100:
         raise ValueError("limit должен быть от 1 до 100")
@@ -125,6 +135,8 @@ def find_students_by_requirements(
 
     if project_id is not None and project_input is not None:
         raise ValueError("Выберите один источник проекта")
+    if specialty_activities and (project_id is not None or project_input is not None):
+        raise ValueError("Фильтр по направлениям доступен только в свободном поиске")
 
     profile = None
     if project_id is not None:
@@ -149,6 +161,11 @@ def find_students_by_requirements(
         queryset = queryset.filter(
             res_edu_specialty_id__in=specialty_ids
         )
+
+    if specialty_activities:
+        groups = specialty_ids_by_activity(Specialties.objects.values_list("spec_id", "spec_name"))
+        matching_ids = set().union(*(groups.get(code, set()) for code in specialty_activities))
+        queryset = queryset.filter(res_edu_specialty_id__in=matching_ids)
 
     if courses:
         queryset = queryset.filter(
@@ -253,6 +270,7 @@ def get_students_by_requirememnts(request):
 
         requirements = data.get("requirements", {})
         specialty_ids = data.get("specialtyIds", [])
+        specialty_activities = parse_specialty_activities(data.get("specialtyActivities", []))
         courses = data.get("courses", [])
 
         if not isinstance(requirements, dict):
@@ -290,6 +308,7 @@ def get_students_by_requirememnts(request):
         result = find_students_by_requirements(
             requirements=requirements,
             specialty_ids=specialty_ids,
+            specialty_activities=specialty_activities,
             courses=courses,
             limit=limit,
             offset=offset,

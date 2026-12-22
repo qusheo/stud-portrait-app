@@ -2,6 +2,7 @@
 
 from studportrait_classifier.core import FIELDS
 from studportrait_classifier.passports import UNIVERSITY_PASSPORT
+from studportrait_classifier.specialties import SPECIALTY_ACTIVITY_NAMES
 from studportrait_classifier.unified import FREE_TOPIC
 
 from ..helpers.helpers import INDICATORS, LEVELS
@@ -68,6 +69,11 @@ SCHEMAS = {
     ),
     "StudentSelection": obj(
         requirements=ref("Requirements"), specialtyIds=array(ID), courses=array(ID), institution=ID,
+        specialtyActivities={
+            **array(choices(SPECIALTY_ACTIVITY_NAMES)),
+            "description": "Свободный поиск без projectId и projectInput. Достаточно одного совпадения по специальности. "
+                           "Код other включает указанные специальности, которых нет в карте классификатора.",
+        },
         limit={**ID, "maximum": 100, "default": 30}, offset=OFFSET, projectId=ID, projectInput=ref("ProjectInput"),
     ) | {
         "not": {"required": ["projectId", "projectInput"]},

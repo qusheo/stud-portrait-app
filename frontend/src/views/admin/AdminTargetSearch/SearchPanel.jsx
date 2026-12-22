@@ -49,11 +49,18 @@ const PRESET_MOTIVATOR_LEVELS = { medium: 'medium', high: 'motivator' };
 
 // Дополнительные фильтры за сворачиваемой надписью
 const PRESET_GROUPS = ['competencies', 'motivators', 'values'];
-const DETAIL_GROUPS = [...PRESET_GROUPS, 'sphere', 'extra'];
+
+function sortedActivities({ specialtyActivities = [] }) {
+    return [...specialtyActivities].sort((a, b) => {
+        if (a.value === b.value) return 0;
+        if (a.value === 'other') return 1;
+        if (b.value === 'other') return -1;
+        return a.label.localeCompare(b.label, 'ru');
+    });
+}
 
 function SearchPanel({ onApply, loading }) {
     const [selectedInstitute, setInstitute] = useState(undefined);
-    const [specialties, setSpecialties] = useState(null);
 
     const [mode, setMode] = useState(null);
     const [theme, setTheme] = useState(null);
@@ -78,16 +85,13 @@ function SearchPanel({ onApply, loading }) {
             ? baseOptions?.institutes.find(option => option.label === DEFAULT_SEARCH_INSTITUTION_NAME)?.value
             : selectedInstitute;
 
-    const { data: specialtyOptions, isLoading: loadingSpecialties } = useQuery({
-        queryKey: ['admin', 'search-options-uni', 'specialties', institute],
+    const { data: activities = [], isLoading: loadingActivities } = useQuery({
+        queryKey: ['admin', 'filter-options', 'specialties', institute],
         queryFn: async () => (await AdminService.getFilterOptions(institute)).data,
         ...defaultQueryOptions,
-        enabled: Boolean(institute)
+        select: sortedActivities,
+        enabled: mode === 'free' && Boolean(institute)
     });
-
-    useEffect(() => {
-        setSpecialties(specialtyOptions?.specialties || []);
-    }, [specialtyOptions]);
 
     // Пресет требований К–М–Ц: отдельный запрос при выборе темы или проекта
     const {
@@ -102,7 +106,7 @@ function SearchPanel({ onApply, loading }) {
         ...defaultQueryOptions
     });
 
-    const searchItems = () => [
+    const requirementFilters = [
         {
             key: 'competencies',
             name: 'Компетенции',
@@ -129,31 +133,44 @@ function SearchPanel({ onApply, loading }) {
                 value: key,
                 label: VALUES_NAMES[key]
             }))
-        },
+        }
+    ];
+    const studyFilters = [
         {
             key: 'extra',
             name: 'Курс',
             items: [
                 {
                     value: 'course',
-                    label: '',
                     type: 'multiple',
                     options: [1, 2, 3, 4].map(c => ({ value: c, label: c.toString() }))
                 }
             ]
+        },
+        {
+            key: 'direction',
+            name: 'Направление',
+            items: [{ value: 'activities', type: 'multiple', options: activities, loading: loadingActivities }]
         }
     ];
-    const [checked, setChecked] = useState(() => Object.fromEntries(searchItems().map(item => [item.key, false])));
+    const searchItems = [...requirementFilters, ...studyFilters];
 
-    const hasCriteria = Object.values(checked).some(Boolean);
-    const [values, setValues] = useState(() =>
-        Object.fromEntries(
-            searchItems().map(item => [
+    function initialChecked() {
+        return Object.fromEntries(searchItems.map(item => [item.key, false]));
+    }
+
+    function initialValues() {
+        return Object.fromEntries(
+            searchItems.map(item => [
                 item.key,
                 Object.fromEntries(item.items.map(option => [option.value, option.type === 'multiple' ? [] : null]))
             ])
-        )
-    );
+        );
+    }
+
+    const [checked, setChecked] = useState(initialChecked);
+    const [values, setValues] = useState(initialValues);
+    const hasCriteria = Object.values(checked).some(Boolean);
 
     // Пресет только заполняет форму: дальше пользователь корректирует значения
     function applyPreset(requirements, replace = false) {
@@ -191,15 +208,8 @@ function SearchPanel({ onApply, loading }) {
     }, [preset]);
 
     function resetDetailFilters() {
-        setChecked(Object.fromEntries(searchItems().map(item => [item.key, false])));
-        setValues(
-            Object.fromEntries(
-                searchItems().map(item => [
-                    item.key,
-                    Object.fromEntries(item.items.map(option => [option.value, option.type === 'multiple' ? [] : null]))
-                ])
-            )
-        );
+        setChecked(initialChecked());
+        setValues(initialValues());
     }
 
     function onChangeMode(value) {
@@ -243,7 +253,7 @@ function SearchPanel({ onApply, loading }) {
 
     function handleApply() {
         setShowDetails(false);
-        const result = Object.fromEntries(searchItems().map(item => [item.key, { enabled: checked[item.key], values: values[item.key] }]));
+        const result = Object.fromEntries(searchItems.map(item => [item.key, { enabled: checked[item.key], values: values[item.key] }]));
 
         onApply?.({
             ...result,
@@ -262,7 +272,7 @@ function SearchPanel({ onApply, loading }) {
     function renderItem(item) {
         return (
             <div
-                className={`searchItem ${checked[item.key] ? 'searchItem--active' : ''} ${item.key === 'extra' ? 'searchItem--extra' : ''}`}
+                className={`searchItem ${checked[item.key] ? 'searchItem--active' : ''}`}
                 key={item.key}
             >
                 <div className="searchItem__main">
@@ -300,7 +310,7 @@ function SearchPanel({ onApply, loading }) {
                                     {option.type === 'multiple' ? (
                                         <Select
                                             mode="multiple"
-                                            style={{ width: 200 }}
+                                            aria-label={item.name}
                                             allowClear
                                             showSearch
                                             maxTagCount={'responsive'}
@@ -308,8 +318,8 @@ function SearchPanel({ onApply, loading }) {
                                             className="itemOption__select"
                                             value={values[item.key][option.value] || []}
                                             options={option.options}
-                                            filterOptions="label"
-                                            loading={option.value === 'specialty' ? loadingSpecialties : false}
+                                            optionFilterProp="label"
+                                            loading={option.loading}
                                             onChange={selected => onChangeItems(item.key, option.value, selected)}
                                             notFoundContent="Ничего не найдено"
                                             getPopupContainer={trigger => trigger.parentElement}
@@ -362,13 +372,7 @@ function SearchPanel({ onApply, loading }) {
                         value={institute ?? ''}
                         onChange={value => {
                             setInstitute(value);
-                            setValues(prev => ({
-                                ...prev,
-                                sphere: {
-                                    ...prev.sphere,
-                                    specialty: []
-                                }
-                            }));
+                            onChangeItems('direction', 'activities', []);
                         }}
                         notFoundContent="Ничего не найдено"
                         getPopupContainer={trigger => trigger.parentElement}
@@ -394,7 +398,7 @@ function SearchPanel({ onApply, loading }) {
                     <div className="input_institute">
                         <span className="input_institute_label">Категория Добро.рф</span>
                         <Select
-                            style={{ maxWidth: 380 }}
+                            style={{ width: 600 }}
                             showSearch
                             placeholder="Выберите категорию"
                             className="itemOption__select"
@@ -466,11 +470,14 @@ function SearchPanel({ onApply, loading }) {
                         tooltip={!canApply ? 'Выберите параметры' : undefined}
                     />
                 </div>
-                {canShowDetails &&
-                    showDetails &&
-                    searchItems()
-                        .filter(item => DETAIL_GROUPS.includes(item.key))
-                        .map(renderItem)}
+                {canShowDetails && showDetails && (
+                    <>
+                        {requirementFilters.map(renderItem)}
+                        <div className="searchPanel__studyFilters">
+                            {studyFilters.filter(item => item.key !== 'direction' || mode === 'free').map(renderItem)}
+                        </div>
+                    </>
+                )}
             </div>
         </div>
     );

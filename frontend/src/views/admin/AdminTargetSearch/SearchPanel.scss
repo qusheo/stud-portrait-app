@@ -200,9 +200,29 @@
     }
 }
 
-.searchItem--extra {
+.searchPanel__studyFilters {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 24px;
+
+    .searchItem {
+        box-sizing: border-box;
+        flex: 1 1 420px;
+        min-width: 0;
+        max-width: 600px;
+        border-bottom: none;
+
+        &:first-child {
+            flex: 0 1 420px;
+        }
+    }
+
     .itemOption {
-        grid-template-columns: 120px 1fr;
+        grid-template-columns: minmax(0, 1fr);
+
+        &__select {
+            width: 100%;
+        }
     }
 }
 

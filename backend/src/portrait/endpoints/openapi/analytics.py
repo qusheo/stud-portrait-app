@@ -52,7 +52,9 @@ REFERENCE = {
                param("courses[]", array(ID)), param("test_attempts[]", array(ID))],
     ),
     "filter_options": operation("get", "Получить значения фильтров дашборда",
-                                data(obj(institutes=OPTIONS, specialties=OPTIONS, years=OPTIONS)), query=[UNIT], errors=(400, 500)),
+                                data(obj(institutes=OPTIONS, specialties=OPTIONS, years=OPTIONS,
+                                         specialtyActivities=array(obj(value=STRING, label=STRING)))),
+                                query=[UNIT], errors=(400, 500)),
     "available_years": operation("get", "Перечислить доступные учебные годы", data(OPTIONS), errors=(500,)),
 }
 

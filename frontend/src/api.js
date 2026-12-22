@@ -11,6 +11,7 @@ const apiFetch = (url, options = {}) => fetch(url, { credentials: 'include', ...
  * @typedef {Object} StudentRequirementsInput
  * @property {Partial<Record<RequirementCategory, Record<string, RequirementLevel>>>} [requirements]
  * @property {number[]} [specialtyIds]
+ * @property {string[]} [specialtyActivities] Свободный поиск по любому виду деятельности специальности
  * @property {number[]} [courses]
  * @property {string} [institution] ВУЗ (название учреждения) — поиск только в его контуре
  * @property {number} [projectId] Проект Добро.рф: добавляет оценки по интересам и специальности
@@ -598,7 +599,7 @@ class Api {
 
     /**
      * @param {number} [institute] ID вуза.
-     * @returns {Promise<Response>} institutes/specialties: { value: number, label: string }[]; years: { value: string, label: string }[].
+     * @returns {Promise<Response>} institutes/specialties: { value: number, label: string }[]; years/specialtyActivities: { value: string, label: string }[].
      */
     getFilterOptions(institute) {
         const params = new URLSearchParams();

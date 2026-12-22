@@ -9,7 +9,7 @@ from portrait.endpoints.selectionService.student_selection import (
     find_students_by_requirements,
     parse_requirements,
 )
-from portrait.models import Institutions, Participants, Results
+from portrait.models import Institutions, Participants, Results, Specialties
 
 from ..base import BaseTestCase, authorized_client
 
@@ -110,6 +110,51 @@ class FindStudentsByRequirementsTests(BaseTestCase):
     def test_course_filter(self):
         response = self.post({"courses": [1]})
         self.assertEqual(response.json()["data"]["total"], 0)
+
+    def test_activity_filter_matches_any_selected_specialty_activity_before_pagination(self):
+        software = Specialties.objects.create(spec_name="09.03.04 Программная инженерия")
+        design = Specialties.objects.create(spec_name="Дизайн")
+        Results.objects.filter(res_participant=self.high).update(res_edu_specialty=software)
+        Results.objects.filter(res_participant=self.low).update(res_edu_specialty=design)
+        body = {"specialtyActivities": ["software_development", "graphic_design"], "limit": 1}
+        data = self.post(body).json()["data"]
+        self.assertEqual(data["total"], 2)
+        self.assertEqual(len(data["students"]), 1)
+        self.assertIsNone(data["students"][0]["matchScore"])
+        data = self.post({**body, "specialtyIds": [design.pk]}).json()["data"]
+        self.assertEqual([row["studentId"] for row in data["students"]], [self.low.pk])
+        self.assertEqual(self.post({**body, "courses": [1]}).json()["data"]["total"], 0)
+        self.assertEqual(self.post({"specialtyActivities": ["teaching"]}).json()["data"]["total"], 0)
+
+    def test_activity_filter_uses_latest_specialty_and_excludes_unknowns(self):
+        teaching = Specialties.objects.create(spec_name="Педагогическое образование")
+        Results.objects.filter(res_participant=self.high).update(res_edu_specialty=teaching)
+        body = {"specialtyActivities": ["teaching"]}
+        data = self.post(body).json()["data"]
+        self.assertEqual([row["studentId"] for row in data["students"]], [self.high.pk])
+        Results.objects.create(res_participant=self.high, res_year="2025/2026", res_course=3)
+        self.assertEqual(self.post(body).json()["data"]["total"], 0)
+        self.assertEqual(self.post({"specialtyActivities": []}).json()["data"]["total"], 2)
+
+    def test_other_includes_only_unmapped_specialties_and_combines_with_activities(self):
+        unknown = Specialties.objects.create(spec_name="Специальность вне классификатора")
+        Results.objects.filter(res_participant=self.low).update(res_edu_specialty=unknown)
+        body = {"specialtyActivities": ["other"]}
+        data = self.post(body).json()["data"]
+        self.assertEqual([row["studentId"] for row in data["students"]], [self.low.pk])
+
+        design = Specialties.objects.create(spec_name="Дизайн")
+        Results.objects.filter(res_participant=self.high).update(res_edu_specialty=design)
+        self.assertEqual(self.post(body).json()["data"]["total"], 1)
+        combined = self.post({"specialtyActivities": ["other", "graphic_design"]})
+        self.assertEqual(combined.json()["data"]["total"], 2)
+
+    def test_activity_filter_validation(self):
+        for invalid in ("teaching", None, [123], [["teaching"]], ["unknown"]):
+            with self.subTest(value=invalid):
+                self.assertEqual(self.post({"specialtyActivities": invalid}).status_code, 400)
+        for source in ({"projectId": 1}, {"projectInput": {"title": "Проект"}}):
+            self.assertEqual(self.post({**source, "specialtyActivities": ["teaching"]}).status_code, 400)
 
     def test_institution_filter(self):
         target = Institutions.objects.create(inst_name="Тестовый университет")

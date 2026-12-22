@@ -7,6 +7,7 @@ type RequirementCategory = 'competencies' | 'motivators' | 'values';
 export interface StudentRequirementsInput {
     requirements?: Partial<Record<RequirementCategory, Record<string, RequirementLevel>>>;
     specialtyIds?: number[];
+    specialtyActivities?: string[];
     courses?: number[];
     /** ВУЗ (название учреждения) — первый фильтр, поиск только в его контуре */
     institution?: number;

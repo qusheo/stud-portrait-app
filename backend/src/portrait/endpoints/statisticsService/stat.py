@@ -4,6 +4,7 @@ import traceback
 from portrait.models import StudentsAmount
 from django.db.models import Avg, Count, Q, F, Sum
 from django.http import JsonResponse
+from studportrait_classifier.specialties import SPECIALTY_ACTIVITY_NAMES, specialty_ids_by_activity
 
 from ..helpers.common import *
 
@@ -134,6 +135,7 @@ def filter_options(request):
         specialties = base.values_list(
             'res_edu_specialty_id', 'res_edu_specialty__spec_name'
         ).distinct()
+        activities = specialty_ids_by_activity(specialties)
         institutes = Results.objects.values_list(
             'res_institution_id', 'res_institution__inst_name'
         ).distinct()
@@ -141,6 +143,10 @@ def filter_options(request):
         data = {
             "institutes": [{"value": pk, "label": name} for pk, name in institutes if pk and name],
             "specialties": [{"value": pk, "label": name} for pk, name in specialties if pk and name],
+            "specialtyActivities": [
+                {"value": code, "label": label}
+                for code, label in SPECIALTY_ACTIVITY_NAMES.items() if code in activities
+            ],
             "years": [{"value": year, "label": str(year)} for year in years if year],
         }
         return JsonResponse({"ok": True, "data": data})

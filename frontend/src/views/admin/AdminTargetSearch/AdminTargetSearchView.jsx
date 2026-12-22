@@ -22,13 +22,13 @@ function buildRequirementsInput(params) {
         requirements[key] = Object.fromEntries(Object.entries(params[key].values ?? {}).filter(([, level]) => level));
     }
 
-    const specialtyIds = params.sphere?.values?.specialty ?? [];
-    const courses = params.extra?.values?.course ?? [];
+    const activities = params.direction?.values?.activities;
+    const courses = params.extra?.values?.course;
 
     return {
         requirements,
-        specialtyIds: specialtyIds.length ? specialtyIds : undefined,
-        courses: courses.length ? courses : undefined,
+        specialtyActivities: params.direction?.enabled && activities?.length ? activities : undefined,
+        courses: params.extra?.enabled && courses?.length ? courses : undefined,
         institution: params.institute ?? undefined,
         projectId: params.projectId ?? undefined,
         projectInput: params.projectInput ?? undefined,
@@ -82,7 +82,7 @@ function AdminTargetSearchView() {
         <div className="AdminTargetView">
             <div className="studentSearch__title">
                 <div className="studentSearch__title_main">Панель поиска</div>
-                <div className="studentSearch__title_hint">Выберите критерии студентов и нажмите поиск</div>
+                <div className="studentSearch__title_hint">Выберите критерии поиска и нажмите применить</div>
             </div>
             <SearchPanel
                 onApply={onApply}

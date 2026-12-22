@@ -57,6 +57,8 @@ class FilterOptionsTests(BaseTestCase):
         self.assertEqual([y["value"] for y in data["years"]], ["2024/2025"])
 
     def test_filter_options_by_institute(self):
+        self.specialty.spec_name = "Педагогическое образование"
+        self.specialty.save()
         other_institution = Institutions.objects.create(inst_name="Другой ВУЗ")
         other = Participants.objects.create(part_rsv_id="FO002")
         Results.objects.create(
@@ -64,12 +66,26 @@ class FilterOptionsTests(BaseTestCase):
             res_year="2023/2024",
             res_course=1,
             res_institution=other_institution,
+            res_edu_specialty=Specialties.objects.create(spec_name="Дизайн"),
         )
 
         response = self.client.get(reverse("filter_options"), {"institute": self.institution.inst_id})
         data = response.json()["data"]
         self.assertEqual([y["value"] for y in data["years"]], ["2024/2025"])
         self.assertEqual(len(data["institutes"]), 2)
+        self.assertEqual(
+            {item["value"]: item["label"] for item in data["specialtyActivities"]},
+            {"teaching": "Обучение", "research_methods": "Исследование"},
+        )
+
+    def test_other_only_shown_for_an_unmapped_specialty(self):
+        self.specialty.spec_name = "Специальность вне классификатора"
+        self.specialty.save()
+        data = self.client.get(reverse("filter_options")).json()["data"]
+        self.assertEqual(data["specialtyActivities"], [{"value": "other", "label": "Другое"}])
+        Results.objects.filter(res_institution=self.institution).update(res_edu_specialty=None)
+        data = self.client.get(reverse("filter_options")).json()["data"]
+        self.assertEqual(data["specialtyActivities"], [])
 
     def test_available_years(self):
         response = self.client.get(reverse("available_years"))

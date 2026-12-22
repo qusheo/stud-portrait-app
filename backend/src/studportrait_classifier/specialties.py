@@ -6,6 +6,14 @@
 from __future__ import annotations
 
 import re
+from collections import defaultdict
+from collections.abc import Iterable
+
+from .lexicon import ACTIVITY_NAMES
+
+# «Другое» используется только для фильтра специальностей в свободном поиске.
+OTHER_SPECIALTY = "other"
+SPECIALTY_ACTIVITY_NAMES = {**ACTIVITY_NAMES, OTHER_SPECIALTY: "Другое"}
 
 # Нормализованные имена, не произвольное частичное совпадение.
 SPECIALTY_ACTIVITIES = {
@@ -236,3 +244,14 @@ def specialty_activities(specialty: str | None) -> dict[str, float] | None:
     """None означает неизвестную специальность, а не нулевые способности студента."""
     entry = SPECIALTY_ACTIVITIES.get(normalize_specialty(specialty))
     return dict(entry) if entry is not None else None
+
+
+def specialty_ids_by_activity(specialties: Iterable[tuple[int | None, str | None]]) -> dict[str, set[int]]:
+    """Группирует указанные специальности, включая отсутствующие в карте подготовки."""
+    groups = defaultdict(set)
+    for specialty_id, name in specialties:
+        if specialty_id is None or not name or not name.strip():
+            continue
+        for activity in specialty_activities(name) or (OTHER_SPECIALTY,):
+            groups[activity].add(specialty_id)
+    return dict(groups)
