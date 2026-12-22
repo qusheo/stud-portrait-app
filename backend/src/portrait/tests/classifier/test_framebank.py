@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from studportrait_classifier import core
-from studportrait_classifier.validation.corpus import digest
+from studportrait_classifier.validation.corpus import digest, records
 from studportrait_classifier.validation.evaluation import grouped_intervals
 from studportrait_classifier.validation.framebank import _parse_links, annotations, experiment, inputs, sample
 from studportrait_classifier.validation.framebank_links import build_links, reference, resolve
@@ -22,6 +22,22 @@ def test_frozen_framebank_sample():
     assert Counter(role for *_, role in notes) == {"task": 87, "context": 50, None: 10}
     links = [reference(text, item)[0] for _, text, item, _ in notes]
     assert sum(len(preds) for x in links for preds in x.objects.values()) == 197
+
+
+def test_remaining_cards_exclude_the_frozen_sample():
+    from studportrait_classifier.validation.libraries import check_remaining
+
+    sample_rows, _ = sample()
+    remaining = {row["id"] for row in records()} - {row["id"] for row in sample_rows}
+    report = check_remaining()
+    assert report["cards"] == len(remaining) == 172
+    assert report["ids_sha256"] == digest(sorted(remaining))
+    assert (report["groups"], report["shared_groups"], report["unshared"]["cards"]) == (133, 15, 129)
+
+    metrics = report["methods"]["production"]["activities"]
+    for column, key in enumerate(("tp", "fp", "fn")):
+        assert sum(counts[column] for counts in report["per_activity"].values()) == metrics[key]
+    assert report["missing_candidate"] + sum(report["rejected_grades"].values()) == metrics["fn"]
 
 
 def test_semantic_objects_and_actors_are_separate():

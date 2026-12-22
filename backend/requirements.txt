@@ -17,6 +17,7 @@ datasets==4.8.3
 dill==0.4.1
 django-cors-headers==4.9.0
 Django
+drf-spectacular-sidecar==2026.10.1
 django-redis==6.0.0
 et_xmlfile==2.0.0
 filelock==3.25.2
@@ -59,6 +60,7 @@ pytest==8.4.2
 uvicorn==0.54.0
 pytest-cov==7.0.0
 pytest-django==4.11.1
+openapi-spec-validator==0.7.2
 python-dateutil==2.9.0.post0
 python-docx==1.2.0
 pytz==2025.2

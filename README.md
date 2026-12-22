@@ -41,6 +41,8 @@ pip install torch  --index-url https://download.pytorch.org/whl/cu126
 backend/run.sh
 ```
 
+[Swagger UI и OpenAPI](backend/readme.md#swagger-ui-и-openapi) доступны после входа в StudPortrait по адресам `/portrait/swagger/` и `/portrait/openapi.json`.
+
 **Test**
 
 ```cmd

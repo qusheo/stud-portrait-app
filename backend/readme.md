@@ -26,60 +26,21 @@ cd backend/src
 
 Проверка: `curl localhost:8000/portrait/health/` → `{"status": "ok"}`. Остановка — `Ctrl+C`.
 
-## `auth` - модуль авторизации
+## Swagger UI и OpenAPI
 
-## `audit` - модуль аудита данных
+После входа в StudPortrait откройте документацию на том же хосте. Без действующей сессии сервер возвращает HTTP 401.
 
-- **GET** `audit/schema/` - Получение схемы базы данных: список таблиц, колонок, количества строк.
+| Запуск | Интерфейс | Схема |
+| --- | --- | --- |
+| Vite или Docker Compose | [Swagger UI](http://localhost:3000/portrait/swagger/) | [OpenAPI JSON](http://localhost:3000/portrait/openapi.json) |
+| Бэкенд напрямую | [Swagger UI](http://localhost:8000/portrait/swagger/) | [OpenAPI JSON](http://localhost:8000/portrait/openapi.json) |
 
-- **GET** `audit/table-data/` - Получение выборочных данных из таблицы.
+В интерфейсе можно фильтровать разделы, посмотреть параметры и форматы ответов, загрузить файл, отправить пример и скачать схему. Для первой проверки подойдут `GET /portrait/health/` или пример анализа свободной темы в разделе «Проекты и подбор». Браузер передаёт cookie сессии, Swagger UI получает свежий CSRF-токен сам. Скрипт и стили поставляются с зависимостями бэкенда.
 
-- **POST** `audit/execute-sql/` - Выполнение произвольного SQL запроса.
+**Кнопка Execute выполняет запрос к подключённому серверу.** Для проверки импорта, SQL, изменения и удаления данных используйте тестовую базу.
 
-- **GET** `audit/stats/` - Получение общей статистики базы данных.
+Документация охватывает прикладные маршруты из [portrait/urls.py](src/portrait/urls.py). Админка Django и служебные адреса документации в схему не входят. При добавлении маршрута в `api_patterns` опишите метод, параметры, ответы и ошибки под именем маршрута в соответствующем модуле [endpoints/openapi/](src/portrait/endpoints/openapi/). Проверка из `backend/src` сверяет схему с URLconf и валидирует её по OpenAPI 3.0.
 
-## `dataload` - модуль загрузки данных
-
-- **POST** `dataload/import-excel/` - Импорт данных из Excel-файлов.
-
-- **GET** `dataload/expected-fields/` - Ожидаемые поля для каждого листа.
-
-- **GET** `dataload/templates/` - Список всех шаблонов загрузки.
-
-- **POST** `dataload/template-save/` - Сохранить шаблон (создать или обновить по имени).
-
-- **DELETE** `dataload/template-delete/<id>/` - Удалить шаблон загрузки.
-
-## `datasesh` - модуль выборки и выгрузки данных
-
-- **POST** `datasesh/new/` - Инициировать новую сессию просмотра и выборки данных.
-
-- **POST** `datasesh/extract-data/` - Получить данные из сессии.
-
-- **POST** `datasesh/update-filters/` - Обновить применяемые в сессии фильтры.
-
-- **POST** `datasesh/update-columns/` - Обновить видимые в сессии колонки.
-
-- **POST** `datasesh/update-window/` - Обновить границы окна просмотра результатов.
-
-- **POST** `datasesh/export-selected/` - Выгрузить выбранные данные в формате Excel.
-
-- **POST** `datasesh/group-selected/` - Сгруппировать данные по определённому столбцу.
-
-- **POST** `datasesh/count-stats/` - Выполнить подсчёт статистики данных.
-
-## *`datanal` - модуль анализа данных
-
-## *`statsresult` - модуль подсчёта статистики
-
-## `ainterp` - модуль ИИ-интерпретирования
-
-_методов нет_
-
-## `gendox` - модуль генерации документов
-
-- **GET** `gendox/generate-resume-docx/` - Генерация профессионального резюме в формате DOCX.
-
-- **GET** `gendox/student-resume-data/` - Получить данные для резюме студента?
-
-- **GET** `gendox/geography-report/` - Генерация DOCX отчёта о географии тестирования.
+```bash
+python -m pytest portrait/tests/openapi
+```

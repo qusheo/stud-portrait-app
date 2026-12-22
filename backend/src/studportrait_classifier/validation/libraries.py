@@ -11,11 +11,11 @@ from studportrait_classifier import core
 from studportrait_classifier.language_index import default_analyzer
 from studportrait_classifier.russian import RussianAnalyzer, RussianResources
 from studportrait_classifier.senses import neighbors
-from .corpus import DATA, GROUPS, THRESHOLDS, fragments, read, records, targets
-from .evaluation import exclusions, measure
-from .framebank import annotations, compare, fragment_metrics, link_metrics, sample
+from .corpus import DATA, GROUPS, LABEL_CODES, THRESHOLDS, digest, fragments, groups_for, read, records, targets
+from .evaluation import counts, exclusions, frequent_errors, grouped_intervals, measure
+from .framebank import annotations, compare, differences, fragment_metrics, link_metrics, sample
 from .scoring import fixed_scores
-from .signals import ACTION, TOPIC
+from .signals import ABSENT, ACTION, TOPIC, action_grades
 
 
 LONG_FRAGMENT_TOKENS = 25
@@ -158,6 +158,43 @@ def regression(rows, sample_ids, languages):
                 corpus=_regression_metrics(truth, forbidden, predictions, list(range(len(rows)))))
 
 
+def check_remaining():
+    """Повторная проверка вне первой сотни, без подбора порогов и переобучения."""
+    selected, selected_groups = sample()
+    selected_ids = {row["id"] for row in selected}
+    corpus = records()
+    indices = [i for i, row in enumerate(corpus) if row["id"] not in selected_ids]
+    rows = [corpus[i] for i in indices]
+    groups = groups_for(corpus)[indices]
+    shared = set(selected_groups).intersection(groups)
+    independent = [i for i, group in enumerate(groups) if group not in shared]
+
+    languages = bundled_analyzers()
+    scores = {name: fixed_scores(rows, True, language=languages[name]) for name in ("clauses", "production")}
+    truth, forbidden = targets(rows), exclusions(rows)
+    report = _regression_metrics(truth, forbidden, scores, list(range(len(rows))))
+    report.update(classifier=core.CLASSIFIER_VERSION, groups=len(set(groups)), shared_groups=len(shared),
+                  ids_sha256=digest(sorted(row["id"] for row in rows)))
+    if independent:
+        report["unshared"] = _regression_metrics(truth, forbidden, scores, independent)
+
+    columns = GROUPS[ACTION]
+    expected = truth[:, columns]
+    predicted = {name: values[:, columns] >= THRESHOLDS[ACTION] for name, values in scores.items()}
+    active = predicted["production"]
+    report["changes"] = differences(rows, expected, predicted["clauses"], active)
+    report["delta_f1_ci"] = grouped_intervals(expected, predicted, groups, "clauses")["production"]
+    report["per_activity"] = {
+        label: counts(expected[:, j], active[:, j]) for j, label in enumerate(LABEL_CODES[ACTION])
+    }
+    report["errors"] = frequent_errors(rows, truth, scores["production"] >= THRESHOLDS[ACTION], columns)
+    grades = action_grades(rows)
+    missed = grades[expected & ~active]
+    report["missing_candidate"] = int((missed == ABSENT).sum())
+    report["rejected_grades"] = dict(Counter(map(int, missed[missed != ABSENT])))
+    return report
+
+
 def check_bundled():
     rows, groups = sample()
     notes = list(annotations(rows))
@@ -202,7 +239,12 @@ def run(directory):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--resources", type=Path, help="Для сравнения с полными моделями укажите каталог исходных ресурсов")
-    resources = parser.parse_args().resources
-    report = run(resources) if resources else check_bundled()
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--resources", type=Path, help="Для сравнения с полными моделями укажите каталог исходных ресурсов")
+    mode.add_argument("--remaining", action="store_true", help="Проверить остальные карточки, исключив основную сотню")
+    args = parser.parse_args()
+    if args.remaining:
+        report = check_remaining()
+    else:
+        report = run(args.resources) if args.resources else check_bundled()
     print(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False))

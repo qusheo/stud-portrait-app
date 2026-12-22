@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>StudPortrait API · Swagger UI</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="{% url 'swagger_asset' 'swagger-ui.css' %}">
+    <style>
+        body { margin: 0; background: #fafafa; }
+        header { background: #142946; color: white; font: 16px system-ui, sans-serif; }
+        nav { max-width: 1420px; margin: auto; padding: 16px 20px; display: flex; justify-content: space-between; gap: 12px; }
+        nav a { color: white; text-underline-offset: 4px; }
+        .swagger-ui .info { margin: 26px 0; }
+    </style>
+</head>
+<body>
+    <header>
+        <nav aria-label="Документация API">
+            <strong>StudPortrait</strong>
+            <a href="{% url 'openapi_schema' %}" download="studportrait-openapi.json">Скачать OpenAPI JSON</a>
+        </nav>
+    </header>
+    <main id="swagger-ui"></main>
+    <script src="{% url 'swagger_asset' 'swagger-ui-bundle.js' %}"></script>
+    <script>
+        async function prepareRequest(request) {
+            const url = new URL(request.url, window.location.href);
+            if (url.origin !== window.location.origin) {
+                throw new Error('Внешние запросы отключены');
+            }
+            const method = (request.method || 'GET').toUpperCase();
+            if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+                // Токен меняется после входа. Берём актуальное значение без чтения cookie из JavaScript.
+                const response = await fetch("{% url 'auth_csrf' %}", { credentials: 'same-origin', cache: 'no-store' });
+                if (!response.ok) {
+                    throw new Error('Не удалось получить CSRF-токен');
+                }
+                request.headers = { ...request.headers, 'X-CSRFToken': (await response.json()).csrfToken };
+            }
+            return request;
+        }
+
+        SwaggerUIBundle({
+            dom_id: '#swagger-ui',
+            url: "{% url 'openapi_schema' %}",
+            deepLinking: true,
+            filter: true,
+            docExpansion: 'none',
+            defaultModelsExpandDepth: -1,
+            displayRequestDuration: true,
+            withCredentials: true,
+            requestInterceptor: prepareRequest,
+            showMutatedRequest: false,
+            validatorUrl: null
+        });
+    </script>
+</body>
+</html>

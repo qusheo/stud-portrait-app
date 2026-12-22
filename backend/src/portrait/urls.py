@@ -21,13 +21,14 @@ from .endpoints.parsers import curriculum_end
 from .endpoints.selectionService import student_selection
 from .endpoints.statisticsService import analysis_end, stat, statsresult
 from .endpoints.upload import views as upload_views
+from .endpoints.openapi import views as openapi_views
 
-urlpatterns = [
+api_patterns = [
     path("auth/csrf/", auth.csrf_token, name="auth_csrf"),
     path("auth/login/", auth.login_view, name="auth_login"),
     path("auth/me/", auth.current_user, name="auth_current_user"),
     path("auth/logout/", auth.logout_view, name="auth_logout"),
-    path("health/", status.health),
+    path("health/", status.health, name="health"),
     path("user/permissions/", auth.get_user_permissions, name="user_permissions"),
 
     # AUDIT module
@@ -151,5 +152,11 @@ urlpatterns = [
     path('gendox/generate-resume-docx/', gendox.generate_docx_resume,      name='gendox_generate_resume_docx'),
     path('gendox/student-resume-data/',  gendox.get_student_resume_data,   name='gendox_student_resume_data'),
     path('gendox/geography-report/',     gendox.generate_geography_report, name='gendox_geography_report'),
+]
 
+urlpatterns = [
+    *api_patterns,
+    path("openapi.json", openapi_views.schema, name="openapi_schema"),
+    path("swagger/", openapi_views.swagger, name="swagger_ui"),
+    path("swagger/assets/<str:filename>", openapi_views.swagger_asset, name="swagger_asset"),
 ]
