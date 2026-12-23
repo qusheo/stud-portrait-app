@@ -8,6 +8,7 @@ import { useAdminStore } from '@utils/store.jsx';
 import { COMPETENCIES_NAMES, FIELD_NAMES, MOTIVATORS_NAMES, VALUES_NAMES } from '@constants';
 import { toast } from 'react-toastify';
 import AdminResultsView from '../../src/views/admin/AdminResults/AdminResultsView.jsx';
+import { deferred } from '../helpers/deferred';
 
 vi.mock('@services', () => ({ AdminService: { postDataseshExtractData: vi.fn() } }));
 vi.mock('@utils/utilities', () => ({ downloadExcelWorkbook: vi.fn() }));
@@ -197,19 +198,35 @@ describe('ResultsView: фильтры', () => {
     });
 
     it('показывает загрузку до пустого ответа и блокирует действия для пустой таблицы', async () => {
-        let resolve;
-        AdminService.postDataseshExtractData.mockReturnValue(
-            new Promise(done => {
-                resolve = done;
-            })
-        );
+        const request = deferred();
+        AdminService.postDataseshExtractData.mockReturnValueOnce(request.promise);
         renderResults();
         expect(screen.getByText('Загрузка данных...')).toBeInTheDocument();
+        expect(screen.queryByText(/Показано:/)).toBeNull();
         expect(screen.queryByText('Нет данных')).not.toBeInTheDocument();
-        await act(async () => resolve({ results: [], filtered_count: 0, available_values: {} }));
+        request.resolve({ results: [], filtered_count: 0, available_values: {} });
         expect(await screen.findByText('Нет данных')).toBeInTheDocument();
+        expect(screen.getByText(/Показано: 0 из 0/)).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Загрузить ещё' })).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Группировка' })).toBeDisabled();
+    });
+
+    it('при догрузке запрашивает увеличенный лимит и сохраняет выделение по ID после изменения порядка строк', async () => {
+        const next = deferred();
+        AdminService.postDataseshExtractData.mockResolvedValueOnce({ ...response, filtered_count: 3 }).mockReturnValueOnce(next.promise);
+        renderResults();
+        await ready();
+        selectRow(1);
+        fireEvent.click(screen.getByRole('button', { name: 'Загрузить ещё' }));
+        expect(AdminService.postDataseshExtractData).toHaveBeenLastCalledWith([], 0, 2000);
+        expect(screen.queryByText(/Показано: 0 из 0/)).toBeNull();
+        expect(screen.queryByText('Нет данных')).toBeNull();
+        next.resolve({ ...response, results: [result(102), result(101), result(103)], filtered_count: 3 });
+        await screen.findByText('RSV-103');
+        expect(screen.getByText(/Показано: 3 из 3/)).toBeInTheDocument();
+        expect(screen.queryByText('Загрузить ещё')).toBeNull();
+        expect(within(screen.getByText('RSV-102').closest('tr')).getByRole('checkbox')).toBeChecked();
+        expect(within(screen.getByText('RSV-101').closest('tr')).getByRole('checkbox')).not.toBeChecked();
     });
 
     it('не заменяет новую выборку опоздавшим ответом на прежние фильтры', async () => {

@@ -52,9 +52,19 @@ function AdminTargetSearchView() {
         gcTime: searchInput?.projectInput ? 0 : defaultQueryOptions.gcTime
     });
     const rows = useMemo(() => (students ? buildTargetSearchRows(students) : undefined), [students]);
-    function onApply(params) {
+    function clearSelection() {
         setSelectedRows([]);
         setInterestList(null);
+    }
+
+    function resetSearch() {
+        clearSelection();
+        setSearchInput(null);
+        setAppliedSearch(null);
+    }
+
+    function onApply(params) {
+        clearSelection();
         setSearchRevision(revision => revision + 1);
         setAppliedSearch(params);
         setSearchInput(buildRequirementsInput(params));
@@ -87,6 +97,7 @@ function AdminTargetSearchView() {
             <SearchPanel
                 onApply={onApply}
                 loading={loading}
+                onChange={resetSearch}
             />
             <div className="AdminTargetView__content">
                 {rows?.length > 0 && !loading && (

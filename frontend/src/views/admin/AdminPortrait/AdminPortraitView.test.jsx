@@ -7,7 +7,8 @@ import {
     beforeEach,
     afterEach
 } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { deferred } from '../../../../tests/helpers/deferred';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import {
     QueryClient,
     QueryClientProvider
@@ -57,6 +58,7 @@ vi.mock('react-apexcharts', () => ({
 }));
 
 vi.mock('@constants', () => ({
+    INTEREST_NAMES: { programming: 'Программирование', research: 'Исследования' },
     COMPETENCIES_NAMES: {
         res_comp_leadership: 'Лидерство',
         res_comp_planning: 'Планирование',
@@ -81,7 +83,7 @@ vi.mock('@components/FlexRow', () => ({
 }));
 
 vi.mock('@components/ui/LoadingSpinner', () => ({
-    default: ({ title }) => <div role="status">{title || 'Загрузка'}</div>
+    default: ({ text }) => <div role="status">{text || 'Загрузка'}</div>
 }));
 
 vi.mock('@components/ui/Loading', () => ({
@@ -247,39 +249,76 @@ describe('AdminPortraitView', () => {
         vi.restoreAllMocks();
     });
 
-    it('загружает и отображает основные сведения о студенте', async () => {
+    it('показывает профиль сразу, а интересы только после отдельного ответа, сохраняя имя и вуз', async () => {
+        const extra = deferred();
+        mocks.getStudentById.mockReturnValueOnce(extra.promise);
         renderView();
-
-        expect(await screen.findByText('Иван Иванов')).toBeInTheDocument();
-        expect(screen.getByText('Информатика')).toBeInTheDocument();
-        expect(screen.getByText('RSV-42')).toBeInTheDocument();
+        await screen.findByText('Иван Иванов');
+        expect(screen.getByText('Загрузка интересов...')).toBeInTheDocument();
+        expect(screen.queryByText('Нет данных об интересах')).toBeNull();
+        extra.resolve({ data: { student_id: 42, interests: ['programming', 'новый код'] } });
+        await screen.findByText('Программирование');
+        expect(screen.getByText('новый код')).toBeInTheDocument();
+        expect(screen.getByText('Иван Иванов')).toBeInTheDocument();
         expect(screen.getByText('Университет')).toBeInTheDocument();
-        expect(screen.getByText('Очная')).toBeInTheDocument();
-
-        expect(mocks.getStudentPortrait).toHaveBeenCalledWith(42);
+        expect(screen.queryByText('Загрузка интересов...')).toBeNull();
         expect(mocks.getStudentById).toHaveBeenCalledWith(42);
     });
 
-    it('показывает состояние загрузки до завершения запроса портрета', async () => {
-        let resolvePortrait;
-
-        mocks.getStudentPortrait.mockReturnValue(
-            new Promise(resolve => {
-                resolvePortrait = resolve;
-            })
-        );
-
+    it('не показывает частичный профиль и подбор, когда интересы пришли раньше основного запроса', async () => {
+        const portrait = deferred();
+        mocks.getStudentPortrait.mockReturnValueOnce(portrait.promise);
+        mocks.getStudentById.mockResolvedValueOnce({ data: { interests: ['research'] } });
         renderView();
+        await screen.findByText('Загрузка...');
+        expect(screen.queryByText('Не удалось загрузить данные студента')).toBeNull();
+        expect(screen.queryByText('Подбор студентов')).toBeNull();
+        portrait.resolve({ data: portraitData() });
+        await screen.findByText('Иван Иванов');
+        expect(await screen.findByText('Исследования')).toBeInTheDocument();
+    });
 
-        expect(
-            await screen.findByText('Загрузка...')
-        ).toBeInTheDocument();
+    it('при ошибке интересов сохраняет профиль и отличает ошибку от пустого списка', async () => {
+        mocks.getStudentById.mockRejectedValueOnce(new Error('offline'));
+        renderView();
+        await screen.findByText('Не удалось загрузить интересы');
+        expect(screen.getByText('Иван Иванов')).toBeInTheDocument();
+        expect(screen.queryByText('Нет данных об интересах')).toBeNull();
+    });
 
-        resolvePortrait({ data: portraitData() });
-
-        expect(
-            await screen.findByText('Иван Иванов')
-        ).toBeInTheDocument();
+    it('игнорирует запоздалые подсказки, профиль и интересы после выбора другого студента', async () => {
+        const oldSearch = deferred();
+        const oldPortrait = deferred();
+        const oldInterests = deferred();
+        mocks.location.state = null;
+        mocks.getStudentsList.mockReturnValueOnce(oldSearch.promise)
+            .mockResolvedValueOnce({ data: [{ id: 42, rsv_id: 'Найден 42' }] })
+            .mockResolvedValueOnce({ data: [{ id: 73, rsv_id: 'Найден 73' }] });
+        mocks.getStudentPortrait.mockReturnValueOnce(oldPortrait.promise)
+            .mockResolvedValueOnce({ data: portraitData({ student_info: { name: 'Дарья', rsv_id: 'RSV-73' } }) });
+        mocks.getStudentById.mockReturnValueOnce(oldInterests.promise)
+            .mockResolvedValueOnce({ data: { interests: ['research'] } });
+        renderView();
+        const input = screen.getByRole('textbox');
+        fireEvent.change(input, { target: { value: 'Ив' } });
+        fireEvent.change(input, { target: { value: 'Иван' } });
+        await screen.findByText('Найден 42');
+        await act(async () => oldSearch.resolve({ data: [{ id: 10, rsv_id: 'Старая подсказка' }] }));
+        expect(screen.queryByText('Старая подсказка')).toBeNull();
+        fireEvent.click(screen.getByText('Найден 42'));
+        expect(mocks.getStudentPortrait).toHaveBeenCalledWith(42);
+        fireEvent.change(input, { target: { value: 'Дарья' } });
+        fireEvent.click(await screen.findByText('Найден 73'));
+        await screen.findByText('Исследования');
+        await act(async () => {
+            oldPortrait.resolve({ data: portraitData() });
+            oldInterests.resolve({ data: { interests: ['programming'] } });
+        });
+        expect(screen.getByText('Дарья')).toBeInTheDocument();
+        expect(screen.queryByText('Иван Иванов')).toBeNull();
+        expect(screen.queryByText('Программирование')).toBeNull();
+        fireEvent.click(screen.getByText('Подбор студентов'));
+        expect(mocks.navigate).toHaveBeenCalledWith('/admin/grouping', { state: { studentId: 73 } });
     });
 
     it('ищет студента и загружает портрет после выбора результата', async () => {
@@ -483,7 +522,7 @@ describe('AdminPortraitView', () => {
 
     it('показывает сообщение при пустом ответе API', async () => {
         mocks.getStudentPortrait.mockResolvedValue({ data: null });
-        mocks.getStudentById.mockReturnValue(new Promise(() => {}));
+        mocks.getStudentById.mockResolvedValue({ data: { interests: ['research'] } });
 
         renderView();
 
@@ -503,12 +542,7 @@ describe('AdminPortraitView', () => {
             new Error('Network error')
         );
 
-        // getStudentById не должен заполнить studentPortrait.student_info.
-        // Иначе компонент продолжит отображать профиль, даже если
-        // основной запрос getStudentPortrait завершился ошибкой.
-        mocks.getStudentById.mockReturnValue(
-            new Promise(() => {})
-        );
+        mocks.getStudentById.mockResolvedValue({ data: { interests: ['research'] } });
 
         renderView();
 

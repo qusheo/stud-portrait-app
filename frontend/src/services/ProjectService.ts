@@ -19,7 +19,7 @@ class ProjectService extends BaseService {
 
     /** Пресет требований К–М–Ц по проекту или теме (ровно один параметр) */
     getProjectPresets(query: PresetQuery) {
-        return this.request(() => Api.getProjectPresets(query), 'Ошибка загрузки пресета');
+        return this.request(() => Api.getProjectPresets(query), 'Не удалось загрузить требования. Задайте их вручную.');
     }
 
     analyzePassport(file: File) {

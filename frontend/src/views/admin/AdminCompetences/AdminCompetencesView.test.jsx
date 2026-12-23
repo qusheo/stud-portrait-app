@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { deferred } from '../../../../tests/helpers/deferred';
 import AdminCompetencesView from './AdminCompetencesView.jsx';
 
 const { service, storeState, pageState } = vi.hoisted(() => ({
@@ -36,12 +37,12 @@ vi.mock('@components/ui/TabButton', () => ({ default: ({ text, onClick }) => <bu
 vi.mock('@components/ui/LoadingSpinner.jsx', () => ({ default: ({ text }) => <div>{text}</div> }));
 vi.mock('@components/ui/Tooltip.jsx', () => ({ default: ({ children }) => <div>{children}</div> }));
 vi.mock('@components/ui/DraggablePopover.jsx', () => ({ default: ({ children, open }) => (open ? <div>{children}</div> : null) }));
-vi.mock('../CompetencySegmentation', () => ({ default: () => <div>Сегментация загружена</div> }));
+vi.mock('./CompetencySegmentation', () => ({ default: () => <div>Сегментация загружена</div> }));
 vi.mock('rc-slider', () => ({ default: () => <div data-testid="year-slider" /> }));
 vi.mock('./CompetencesCharts.jsx', () => ({
     BarChartByYears: ({ data }) => <div data-testid="bar-chart">{data.length} компетенций</div>,
     CompRadar: () => <div data-testid="radar-chart" />,
-    CompetencyTable: () => <div data-testid="competency-table" />,
+    CompetencyTable: ({ data }) => <div data-testid="competency-table">{data.map(row => row.score).join(', ')}</div>,
     CompetencyTable_course: () => <div data-testid="competency-table-course" />,
     CompetencyTrendLine: ({ data, loading }) => {
         if (loading) return <div>Загрузка графика динамики...</div>;
@@ -87,12 +88,38 @@ beforeEach(() => {
 });
 
 describe('AdminCompetencesView', () => {
-    it('запрашивает статистику и отображает графики', async () => {
+    it.each(['годы', 'баллы'])('не показывает пустой график, пока после сводки ещё загружаются %s', async pending => {
+        const request = deferred();
+        const years = [{ value: '2023/2024', label: '2023/2024' }];
+        const scores = { data: [{ name: 'res_comp_planning', year: '2023/2024', average: 527 }] };
+        service.getAvailableYears.mockReturnValueOnce(pending === 'годы' ? request.promise : Promise.resolve(years));
+        service.getCompetencyAverageByYears.mockReturnValueOnce(pending === 'баллы' ? request.promise : Promise.resolve(scores));
         renderWithQueryClient(<AdminCompetencesView />);
-        await waitFor(() => expect(service.getDashboardStats).toHaveBeenCalledWith(blank));
-        expect(await screen.findByTestId('radar-chart')).toBeInTheDocument();
-        expect(screen.getByTestId('bar-chart')).toBeInTheDocument();
-        expect(screen.getByTestId('competency-table')).toBeInTheDocument();
+        await screen.findByTestId('radar-chart');
+        expect(screen.getByText('Загрузка средних баллов...')).toBeInTheDocument();
+        expect(screen.queryByText('Нет данных')).toBeNull();
+        expect(screen.queryByTestId('competency-table')).toBeNull();
+        request.resolve(pending === 'годы' ? years : scores);
+        expect(await screen.findByTestId('competency-table')).toHaveTextContent('527');
+        expect(screen.queryByText('Загрузка средних баллов...')).toBeNull();
+    });
+
+    it('заменяет средние баллы при смене вуза и не задерживает таблицу до ответа сводки', async () => {
+        const dashboard = deferred();
+        const averages = deferred();
+        service.getDashboardStats.mockReturnValueOnce(dashboard.promise);
+        renderWithQueryClient(<AdminCompetencesView />);
+        await screen.findByTestId('competency-table');
+        expect(screen.getByText('Загрузка статистики...')).toBeInTheDocument();
+        dashboard.resolve(stats);
+        await screen.findByTestId('radar-chart');
+        service.getCompetencyAverageByYears.mockReturnValueOnce(averages.promise);
+        fireEvent.click(screen.getByText('Выбрать ВУЗ'));
+        expect(service.getCompetencyAverageByYears).toHaveBeenLastCalledWith('uni-1', '');
+        expect(screen.queryByTestId('competency-table')).toBeNull();
+        expect(screen.getByText('Загрузка средних баллов...')).toBeInTheDocument();
+        averages.resolve({ data: [{ name: 'res_comp_planning', year: '2023/2024', average: 612 }] });
+        expect(await screen.findByTestId('competency-table')).toHaveTextContent('612');
     });
 
     it('отправляет выбранные фильтры в API, а смена ВУЗа очищает направление', async () => {
@@ -116,14 +143,21 @@ describe('AdminCompetencesView', () => {
         service.getDashboardStats.mockResolvedValue(null);
         service.getCompetencyAverageByYears.mockResolvedValue({ data: null });
         renderWithQueryClient(<AdminCompetencesView />);
-        await waitFor(() => expect(service.getDashboardStats).toHaveBeenCalled());
+        await screen.findByText('Нет данных для отображения');
+        expect(await screen.findByText('Нет данных')).toBeInTheDocument();
+        expect(screen.queryByTestId('competency-table')).toBeNull();
         expect(screen.queryByTestId('radar-chart')).not.toBeInTheDocument();
     });
 
     it('показывает пустое состояние для вкладки Динамика', async () => {
+        const trends = deferred();
+        service.getCompetencyTrendByYear.mockReturnValueOnce(trends.promise);
         renderWithQueryClient(<AdminCompetencesView />);
-
+        expect(service.getCompetencyTrendByYear).not.toHaveBeenCalled();
         fireEvent.click(screen.getByRole('button', { name: 'Динамика' }));
+        expect(screen.getByText('Загрузка...')).toBeInTheDocument();
+        expect(screen.queryByText(/Нет данных для построения/)).toBeNull();
+        trends.resolve({ trends: [] });
 
         expect(await screen.findByText(/Нет данных для построения графика динамики/)).toBeInTheDocument();
     });

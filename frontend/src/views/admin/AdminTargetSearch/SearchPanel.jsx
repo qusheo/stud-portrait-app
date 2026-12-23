@@ -59,7 +59,7 @@ function sortedActivities({ specialtyActivities = [] }) {
     });
 }
 
-function SearchPanel({ onApply, loading }) {
+function SearchPanel({ onApply, loading, onChange }) {
     const [selectedInstitute, setInstitute] = useState(undefined);
 
     const [mode, setMode] = useState(null);
@@ -94,12 +94,13 @@ function SearchPanel({ onApply, loading }) {
     });
 
     // Пресет требований К–М–Ц: отдельный запрос при выборе темы или проекта
+    const presetKey = mode === 'project' ? selectedProject?.id : theme;
     const {
         data: preset,
         isFetching: loadingPreset,
         error: presetError
     } = useQuery({
-        queryKey: ['admin', 'project-preset', mode, mode === 'project' ? selectedProject?.id : theme],
+        queryKey: ['admin', 'project-preset', mode, presetKey],
         queryFn: async () =>
             (await ProjectService.getProjectPresets(mode === 'project' ? { projectId: selectedProject.id } : { theme }))?.data,
         enabled: (mode === 'theme' && Boolean(theme)) || (mode === 'project' && Boolean(selectedProject)),
@@ -205,11 +206,12 @@ function SearchPanel({ onApply, loading }) {
             applyPreset(preset.requirements);
             setShowDetails(true);
         }
-    }, [preset]);
+    }, [preset, presetKey]);
 
     function resetDetailFilters() {
         setChecked(initialChecked());
         setValues(initialValues());
+        onChange?.();
     }
 
     function onChangeMode(value) {
@@ -232,6 +234,7 @@ function SearchPanel({ onApply, loading }) {
     function handleSourceInputChange(input) {
         setProjectInput(input);
         if (!input) resetDetailFilters();
+        else onChange?.();
     }
 
     function toggleItem(key) {
@@ -267,7 +270,7 @@ function SearchPanel({ onApply, loading }) {
     const canShowDetails = Boolean(
         mode && (mode !== 'theme' || theme) && (mode !== 'project' || selectedProject) && (!isTextSource || sourceReady)
     );
-    const canApply = Boolean(institute && (isTextSource ? sourceReady : canShowDetails && (selectedProject || hasCriteria)));
+    const canApply = Boolean(institute && !loadingPreset && (isTextSource ? sourceReady : canShowDetails && (selectedProject || hasCriteria)));
 
     function renderItem(item) {
         return (
@@ -365,7 +368,6 @@ function SearchPanel({ onApply, loading }) {
                 <div className="input_institute">
                     <span className="input_institute_label">ВУЗ</span>
                     <Select
-                        style={{ maxWidth: 380 }}
                         showSearch
                         placeholder="Выберите Вуз"
                         className="itemOption__select"
@@ -373,6 +375,7 @@ function SearchPanel({ onApply, loading }) {
                         onChange={value => {
                             setInstitute(value);
                             onChangeItems('direction', 'activities', []);
+                            onChange?.();
                         }}
                         notFoundContent="Ничего не найдено"
                         getPopupContainer={trigger => trigger.parentElement}
@@ -385,7 +388,6 @@ function SearchPanel({ onApply, loading }) {
                 <div className="input_institute">
                     <span className="input_institute_label">Режим поиска</span>
                     <Select
-                        style={{ maxWidth: 380 }}
                         placeholder="Свободный выбор"
                         className="itemOption__select"
                         value={mode ?? undefined}
@@ -398,7 +400,6 @@ function SearchPanel({ onApply, loading }) {
                     <div className="input_institute">
                         <span className="input_institute_label">Категория Добро.рф</span>
                         <Select
-                            style={{ width: 600 }}
                             showSearch
                             placeholder="Выберите категорию"
                             className="itemOption__select"
@@ -418,7 +419,7 @@ function SearchPanel({ onApply, loading }) {
                     <div className="input_institute">
                         <span className="input_institute_label">Проект Добро.рф</span>
                         <ProjectSelect
-                            selectWidth={380}
+                            className="itemOption__select"
                             value={selectedProject}
                             onChange={project => {
                                 setSelectedProject(project);
@@ -438,7 +439,7 @@ function SearchPanel({ onApply, loading }) {
                 {mode === 'project' && selectedProject && (
                     <div aria-live="polite">
                         {loadingPreset && <p>Анализируем признаки проекта…</p>}
-                        {presetError && <p role="alert">Не удалось загрузить предварительный анализ проекта.</p>}
+                        {presetError && <p role="alert">Не удалось загрузить предварительный анализ проекта. Требования можно задать вручную.</p>}
                         {!loadingPreset && preset?.profile?.project_id === selectedProject.id && (
                             <ProjectFeaturePreview profile={preset.profile} />
                         )}

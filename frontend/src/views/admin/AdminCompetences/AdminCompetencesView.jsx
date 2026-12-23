@@ -93,8 +93,6 @@ const Stat = ({ label, value, prev = 0, suffix = '', isGrowth = false, isText = 
 };
 
 function BarChartWithTable({ data, year = '2025', yearsOptions = [], filters = {} }) {
-    if (!data) return <Empty type="charts" />;
-
     const years = [];
     const yearsMap = {};
     yearsOptions.forEach(item => {
@@ -479,13 +477,13 @@ function AdminCompetencesView() {
         enabled: activeTab === 'dashboard',
         ...defaultQueryOptions
     });
-    const { data: yearsCompetencyResult } = useQuery({
+    const { data: yearsCompetencyResult, isPending: loadingAverages } = useQuery({
         queryKey: ['admin', 'competency-average-by-years', filters_.institute, filters_.specialty],
         queryFn: () => AdminService.getCompetencyAverageByYears(filters_.institute, filters_.specialty),
         enabled: activeTab === 'dashboard',
         ...defaultQueryOptions
     });
-    const { data: yearsOptions = [] } = useQuery({
+    const { data: yearsOptions = [], isPending: loadingYears } = useQuery({
         queryKey: ['admin', 'available-years'],
         queryFn: () => AdminService.getAvailableYears(),
         ...defaultQueryOptions
@@ -570,19 +568,23 @@ function AdminCompetencesView() {
                         	<Empty title="Не удалось загрузить статистику" />
 						</div>
                     ) : (
-                        <>
-                            <Dashboard
-                                data={dashboardData}
-                                filters={filters_}
-                                onYearChange={handleYearChange}
-                                yearsOptions={yearsOptions}
-                            />
-                            <BarChartWithTable
-                                data={yearsCompetencyData}
-                                yearsOptions={yearsOptions}
-                                filters={filters_}
-                            />
-                        </>
+                        <Dashboard
+                            data={dashboardData}
+                            filters={filters_}
+                            onYearChange={handleYearChange}
+                            yearsOptions={yearsOptions}
+                        />
+                    )}
+                    {loadingAverages || loadingYears ? (
+                        <Loading type="charts" title="Загрузка средних баллов..." />
+                    ) : yearsCompetencyData?.length && yearsOptions.length ? (
+                        <BarChartWithTable
+                            data={yearsCompetencyData}
+                            yearsOptions={yearsOptions}
+                            filters={filters_}
+                        />
+                    ) : (
+                        <Empty type="charts" />
                     )}
                 </>
             )}

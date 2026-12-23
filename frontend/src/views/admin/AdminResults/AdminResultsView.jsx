@@ -405,12 +405,14 @@ function AdminResultsView() {
                     </div>
                 )}
                 <div className="results-summary">
-                    <Label width="300px">
-                        Колонок: {columns.length - 1}/{COLUMN_ORDER.length} • Показано: {results.length} из {totalCount} записей
-                        {filters.length > 0 && ` • Активных фильтров: ${filters.length}`}
-                        {hiddenColumns.size > 0 && ` • Скрыто колонок: ${hiddenColumns.size}`}
-                        {selectedRows.size > 0 && ` • Выбрано: ${selectedRows.size}`}
-                    </Label>
+                    {resultsData && (
+                        <Label width="300px">
+                            Колонок: {columns.length - 1}/{COLUMN_ORDER.length} • Показано: {results.length} из {totalCount} записей
+                            {filters.length > 0 && ` • Активных фильтров: ${filters.length}`}
+                            {hiddenColumns.size > 0 && ` • Скрыто колонок: ${hiddenColumns.size}`}
+                            {selectedRows.size > 0 && ` • Выбрано: ${selectedRows.size}`}
+                        </Label>
+                    )}
                     {hasMore && (
                         <Button
                             text={loading ? 'Загрузка...' : 'Загрузить ещё'}

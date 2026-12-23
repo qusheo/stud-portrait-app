@@ -1,3 +1,5 @@
 .projectSelect {
     width: 100%;
+    @include font-default;
+    font-weight: 500;
 }

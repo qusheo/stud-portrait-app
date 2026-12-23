@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell } from 'recharts';
 import Select from 'react-select';
 
+import { useQuery } from '@tanstack/react-query';
+import { defaultQueryOptions } from '@utils/queryConfig';
 import { AdminService } from '@services';
 import { MOTIVATORS_NAMES } from '@constants';
 
@@ -19,34 +21,20 @@ const GROUP_BY_OPTIONS = [
  * @param {Object} props.filters Фильтры выборки.
  */
 const MotivatorStatistics = ({ filters }) => {
-    const [statistics, setStatistics] = useState(null);
-    const [loading, setLoading] = useState(false);
     const [groupBy, setGroupBy] = useState('specialty');
     const [selectedSpecialty, setSelectedSpecialty] = useState(null);
     const [selectedCourse, setSelectedCourse] = useState(null);
 
+    const { data: statistics, isPending: loading } = useQuery({
+        queryKey: ['admin', 'motivator-statistics', filters, groupBy],
+        queryFn: () => AdminService.getMotivatorStatistics({ ...filters, group_by: groupBy }),
+        ...defaultQueryOptions
+    });
+
     useEffect(() => {
-        loadStatistics();
+        setSelectedSpecialty(null);
+        setSelectedCourse(null);
     }, [filters, groupBy]);
-
-    const loadStatistics = async () => {
-        setLoading(true);
-        const params = {
-            ...filters,
-            group_by: groupBy
-        };
-
-        try {
-            const data = await AdminService.getMotivatorStatistics(params);
-            setStatistics(data);
-            setSelectedSpecialty(null);
-            setSelectedCourse(null);
-        } catch (error) {
-            console.error('Ошибка загрузки статистики:', error);
-        } finally {
-            setLoading(false);
-        }
-    };
 
     const prepareChartData = () => {
         if (!statistics || !statistics.data) return [];
@@ -140,8 +128,11 @@ const MotivatorStatistics = ({ filters }) => {
                         <label>Направление подготовки:</label>
                         <Select
                             options={getSpecialtyOptions()}
-                            value={getSpecialtyOptions().find(opt => opt.value === selectedSpecialty)}
-                            onChange={opt => setSelectedSpecialty(opt.value)}
+                            value={getSpecialtyOptions().find(opt => opt.value === selectedSpecialty) ?? null}
+                            onChange={opt => {
+                                setSelectedSpecialty(opt.value);
+                                setSelectedCourse(null);
+                            }}
                             placeholder="Выберите направление..."
                             className="select"
                         />
@@ -153,7 +144,7 @@ const MotivatorStatistics = ({ filters }) => {
                         <label>Курс:</label>
                         <Select
                             options={getCourseOptions()}
-                            value={getCourseOptions().find(opt => opt.value === selectedCourse)}
+                            value={getCourseOptions().find(opt => opt.value === selectedCourse) ?? null}
                             onChange={opt => setSelectedCourse(opt.value)}
                             placeholder="Выберите курс..."
                             className="select"

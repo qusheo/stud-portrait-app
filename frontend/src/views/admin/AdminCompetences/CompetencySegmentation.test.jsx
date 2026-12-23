@@ -2,6 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import CompetencySegmentation from './CompetencySegmentation.jsx';
+import { deferred } from '../../../../tests/helpers/deferred';
 
 const { getCompetencySegmentation } = vi.hoisted(() => ({
     getCompetencySegmentation: vi.fn()
@@ -48,14 +49,6 @@ vi.mock('recharts', () => ({
     Cell: () => null,
     LabelList: () => null
 }));
-
-function deferred() {
-    let resolve;
-    const promise = new Promise(res => {
-        resolve = res;
-    });
-    return { promise, resolve };
-}
 
 function makeResponse(total, average = null) {
     return {

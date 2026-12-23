@@ -39,21 +39,20 @@
         border: none;
     }
     .input_institute {
-        width: 480px;
-        display: flex;
-        flex-direction: row;
+        width: min(480px, 100% - 16px);
+        display: grid;
+        grid-template-columns: 90px minmax(0, 1fr);
         align-items: center;
-        justify-content: space-between;
         gap: 10px;
         padding: 4px 8px;
         &_label {
             font-size: 14px;
             font-weight: 750;
             color: $grey-800;
-            font-family: $font-gothic;
         }
         .itemOption__select {
             width: 100%;
+            min-width: 0;
         }
     }
 }

@@ -103,7 +103,7 @@ const Legendy = ({ selectedCourses, colors }) => (
 const Tooltippy = ({ active, payload = [], mot = true, label }) => {
     if (!active || !payload.length) return null;
 
-    const filtered = payload.sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+    const filtered = [...payload].sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
     if (!filtered.length) return null;
 
     return (
@@ -139,68 +139,34 @@ const Tooltippy = ({ active, payload = [], mot = true, label }) => {
     );
 };
 
+const COURSES = [1, 2, 3, 4];
+const MOTIVATION_LEVELS = [
+    { label: 'М', field: 'high', labelClass: 'ct-pos', valueClass: 'mot', checkboxClass: 'box-mot' },
+    { label: 'Д', field: 'low', labelClass: 'ct-neg', valueClass: 'demot', checkboxClass: 'box-demot' },
+    { label: 'Н', field: 'mid', labelClass: 'ct-mid', valueClass: 'neutral', checkboxClass: 'box-neutral' }
+];
+
 function MotTable({ data, currentFilters }) {
     const [tableOpen, setTableOpen] = useState(false);
-    const [selected, setSelected] = useState(['М', 'Д', 'Н']);
-
-    if (!data) return <Empty type="table" />;
-
-    const mot_demot = ['М', 'Д', 'Н'];
-    const toggleChoice = mot_demot => {
-        setSelected(prev => {
-            return prev.includes(mot_demot) ? prev.filter(c => c !== mot_demot) : [...prev, mot_demot];
-        });
+    const [selected, setSelected] = useState(() => MOTIVATION_LEVELS.map(level => level.label));
+    const visibleLevels = MOTIVATION_LEVELS.filter(level => selected.includes(level.label));
+    const toggleChoice = label => {
+        setSelected(prev => prev.includes(label) ? prev.filter(item => item !== label) : [...prev, label]);
     };
+
     const exportToExcel = async () => {
-        console.log(currentFilters);
-        const excelData = [];
-        if (!data || (!selected.includes('М') && !selected.includes('Д') && !selected.includes('Н'))) {
+        if (!visibleLevels.length) {
             alert('Отсутствуют данные для скачивания.');
             return;
         }
-        data.forEach(row => {
-            if (!row) return;
-
-            const label = getLabel(row.name);
-
-            // Строка для М
-            if (selected.includes('М')) {
-                excelData.push({
-                    'Показатель': label,
-                    'Тип': 'М',
-                    '1 курс': row.course_1_high || 0,
-                    '2 курс': row.course_2_high || 0,
-                    '3 курс': row.course_3_high || 0,
-                    '4 курс': row.course_4_high || 0,
-                    'Все': row.all_high || 0
-                });
-            }
-
-            // Строка для Д
-            if (selected.includes('Д')) {
-                excelData.push({
-                    'Показатель': label,
-                    'Тип': 'Д',
-                    '1 курс': row.course_1_low || 0,
-                    '2 курс': row.course_2_low || 0,
-                    '3 курс': row.course_3_low || 0,
-                    '4 курс': row.course_4_low || 0,
-                    'Все': row.all_low || 0
-                });
-            }
-
-            if (selected.includes('Н')) {
-                excelData.push({
-                    'Показатель': label,
-                    'Тип': 'Н',
-                    '1 курс': row.course_1_mid || 0,
-                    '2 курс': row.course_2_mid || 0,
-                    '3 курс': row.course_3_mid || 0,
-                    '4 курс': row.course_4_mid || 0,
-                    'Все': row.all_mid || 0
-                });
-            }
-        });
+        const excelData = data.flatMap(row =>
+            visibleLevels.map(({ label, field }) => ({
+                'Показатель': getLabel(row.name),
+                'Тип': label,
+                ...Object.fromEntries(COURSES.map(course => [`${course} курс`, row[`course_${course}_${field}`] ?? 0])),
+                'Все': row[`all_${field}`] ?? 0
+            }))
+        );
 
         const header = `${await AdminService.getFilterDescription(currentFilters)} ${currentFilters.year ? `${currentFilters.year} учебный год` : ''}`;
         const workbook = new ExcelJS.Workbook();
@@ -231,17 +197,17 @@ function MotTable({ data, currentFilters }) {
                             непроявленный
                         </div>
                         <div className="choice-row">
-                            {mot_demot.map(i => (
+                            {MOTIVATION_LEVELS.map(({ label, checkboxClass }) => (
                                 <label
-                                    key={i}
-                                    className={i == 'М' ? 'box-mot' : i == 'Д' ? 'box-demot' : 'box-neutral'}
+                                    key={label}
+                                    className={checkboxClass}
                                 >
                                     <input
                                         type="checkbox"
-                                        checked={selected.includes(i)}
-                                        onChange={() => toggleChoice(i)}
+                                        checked={selected.includes(label)}
+                                        onChange={() => toggleChoice(label)}
                                     />{' '}
-                                    {i}{' '}
+                                    {label}
                                 </label>
                             ))}
                         </div>
@@ -274,78 +240,43 @@ function MotTable({ data, currentFilters }) {
                             </tr>
                             <tr>
                                 <th style={{ textAlign: 'right' }}>Курс: </th>
-                                <th style={{ textAlign: 'center' }}>{1}</th>
-                                <th style={{ textAlign: 'center' }}>{2}</th>
-                                <th style={{ textAlign: 'center' }}>3</th>
-                                <th style={{ textAlign: 'center' }}>4</th>
+                                {COURSES.map(course => (
+                                    <th
+                                        key={course}
+                                        style={{ textAlign: 'center' }}
+                                    >
+                                        {course}
+                                    </th>
+                                ))}
                                 <th style={{ textAlign: 'center' }}>Все курсы</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {data.map(row => (
-                                <React.Fragment key={row.name}>
-                                    {selected.length != 0 && (
-                                        <td
-                                            rowSpan={selected.length + 1}
-                                            className="ct-name"
-                                            style={{ verticalAlign: 'middle' }}
-                                        >
-                                            {getLabel(row.name)}
-                                        </td>
-                                    )}
-                                    {selected.includes('М') && (
-                                        <tr>
-                                            <td className="ct-pos">М</td>
-                                            {Array.from({ length: 4 }, (_, i) => {
-                                                const val = Number(row[`course_${i + 1}_high`].toFixed(3));
-                                                return (
-                                                    <td
-                                                        key={`m-${i}`}
-                                                        className="mot"
-                                                    >
-                                                        {val || val === 0 ? val : '—'}
-                                                    </td>
-                                                );
-                                            })}
-                                            <td className="mot">{Number(row['all_high'].toFixed(3))}</td>
-                                        </tr>
-                                    )}
-                                    {selected.includes('Д') && (
-                                        <tr>
-                                            <td className="ct-neg">Д</td>
-                                            {Array.from({ length: 4 }, (_, i) => {
-                                                const val = Number(row[`course_${i + 1}_low`].toFixed(3));
-                                                return (
-                                                    <td
-                                                        key={`d-${i}`}
-                                                        className="demot"
-                                                    >
-                                                        {val || val === 0 ? val : '—'}
-                                                    </td>
-                                                );
-                                            })}
-                                            <td className="demot">{Number(row['all_low'].toFixed(3))}</td>
-                                        </tr>
-                                    )}
-                                    {selected.includes('Н') && (
-                                        <tr>
-                                            <td className="ct-mid">Н</td>
-                                            {Array.from({ length: 4 }, (_, i) => {
-                                                const val = Number(row[`course_${i + 1}_mid`].toFixed(3));
-                                                return (
-                                                    <td
-                                                        key={`d-${i}`}
-                                                        className="neutral"
-                                                    >
-                                                        {val || val === 0 ? val : '—'}
-                                                    </td>
-                                                );
-                                            })}
-                                            <td className="neutral">{Number(row['all_mid'].toFixed(3))}</td>
-                                        </tr>
-                                    )}
-                                </React.Fragment>
-                            ))}
+                            {data.map(row =>
+                                visibleLevels.map(({ label, field, labelClass, valueClass }, index) => (
+                                    <tr key={`${row.name}-${field}`}>
+                                        {index === 0 && (
+                                            <td
+                                                rowSpan={visibleLevels.length}
+                                                className="ct-name"
+                                                style={{ verticalAlign: 'middle' }}
+                                            >
+                                                {getLabel(row.name)}
+                                            </td>
+                                        )}
+                                        <td className={labelClass}>{label}</td>
+                                        {COURSES.map(course => (
+                                            <td
+                                                key={course}
+                                                className={valueClass}
+                                            >
+                                                {roundFormat(row[`course_${course}_${field}`], 3)}
+                                            </td>
+                                        ))}
+                                        <td className={valueClass}>{roundFormat(row[`all_${field}`], 3)}</td>
+                                    </tr>
+                                ))
+                            )}
                         </tbody>
                     </table>
                 </div>
@@ -357,8 +288,7 @@ function MotTable({ data, currentFilters }) {
 //до 400 - демотиватор, 600+ мотиватор
 
 function MotivatorCharts({ chart_data, currentFilters }) {
-    const allCourses = [1, 2, 3, 4];
-    const [selectedCourses, setSelectedCourses] = useState(allCourses);
+    const [selectedCourses, setSelectedCourses] = useState(COURSES);
 
     const toggleCourse = course => {
         setSelectedCourses(prev => {
@@ -431,7 +361,7 @@ function MotivatorCharts({ chart_data, currentFilters }) {
     return (
         <div className="motBarContainer w-full p-4 bg-white">
             <div className="course-filters">
-                {[1, 2, 3, 4].map(course => (
+                {COURSES.map(course => (
                     <label
                         key={course}
                         className="filter-item"
@@ -553,7 +483,7 @@ function MotivatorCharts({ chart_data, currentFilters }) {
                             <YAxis
                                 stroke="#666"
                                 label={{
-                                    value: 'Количество студентов',
+                                    value: 'Доля студентов',
                                     angle: -90,
                                     position: 'insideLeft',
                                     fontWeight: 500,
@@ -607,12 +537,13 @@ function MotivatorCharts({ chart_data, currentFilters }) {
     );
 }
 
-function AdminMotivatorsView() {
-    const [filters, setFilters] = useState({ institute: '', specialty: '', year: '' });
-    const savedY = useRef(0);
+const EMPTY_FILTERS = { institute: '', specialty: '', year: '' };
 
-    const savedFilters = useAdminStore(state => state.savedFilters);
+function AdminMotivatorsView() {
+    const savedY = useRef(0);
+    const savedFilters = useAdminStore(state => state.savedFilters.Admin);
     const saveFilters = useAdminStore(state => state.saveFilters);
+    const filters = useMemo(() => ({ ...EMPTY_FILTERS, ...savedFilters }), [savedFilters]);
 
     const {
         data: motivationData,
@@ -625,30 +556,17 @@ function AdminMotivatorsView() {
     });
 
     const updateFilter = (name, value) => {
-        setFilters(prev => {
-            const updated = { ...prev, [name]: value };
-            if (name === 'institute') updated.specialty = '';
-
-            saveFilters('Admin', updated);
-
-            return updated;
-        });
+        if (filters[name] === value) return;
         savedY.current = window.scrollY;
+        saveFilters('Admin', { ...filters, [name]: value, ...(name === 'institute' ? { specialty: '' } : {}) });
     };
-    useEffect(() => {
-        const saved = savedFilters?.Admin;
-
-        if (saved && Object.keys(saved).length) {
-            setFilters(saved);
-        }
-    }, [savedFilters]);
 
     useEffect(() => {
         requestAnimationFrame(() => window.scrollTo(0, savedY.current));
     }, [filters]);
 
     const resetFilters = () => {
-        setFilters({ institute: '', specialty: '', year: '' });
+        saveFilters('Admin', EMPTY_FILTERS);
     };
     return (
         <div className="AdminMotivatorView">

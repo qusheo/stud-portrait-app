@@ -5,7 +5,7 @@ import { useLocation } from 'react-router-dom';
 import { StudentService } from '@services';
 import { toast } from 'react-toastify';
 import FlexRow, { WRAP } from '@components/FlexRow';
-import { COMPETENCIES_NAMES, VALUES_NAMES, MOTIVATORS_NAMES } from '@constants';
+import { COMPETENCIES_NAMES, VALUES_NAMES, MOTIVATORS_NAMES, INTEREST_NAMES } from '@constants';
 import LoadingSpinner from '@components/ui/LoadingSpinner';
 import Loading from '@components/ui/Loading';
 import Empty from '@components/ui/Empty';
@@ -18,31 +18,18 @@ import { useNavigate } from 'react-router-dom';
 
 export const StudentSearch = ({ value, onSelectStudent, initialStudentId }) => {
     const [searchTerm, setSearchTerm] = useState(initialStudentId == null ? '' : String(initialStudentId));
-    const [students, setStudents] = useState([]);
-    const [loading, setLoading] = useState(false);
     const [isDropdownOpen, setIsDropdownOpen] = useState(initialStudentId != null);
-
-    useEffect(() => {
-        if (isDropdownOpen && (searchTerm.length >= 2 || searchTerm === String(initialStudentId))) {
-            searchStudents();
-        } else if (searchTerm.length === 0) {
-            setStudents([]);
-        }
-    }, [searchTerm, isDropdownOpen, initialStudentId]);
-
-    const searchStudents = async () => {
-        setLoading(true);
-
-        StudentService.getStudentsList(searchTerm, 20)
-            .then(data => setStudents(data.data))
-            .catch(error => console.error('Ошибка поиска:', error))
-            .finally(() => setLoading(false));
-    };
+    const { data: students = [], isLoading: loading } = useQuery({
+        queryKey: ['student', 'suggestions', searchTerm],
+        queryFn: async () => (await StudentService.getStudentsList(searchTerm, 20)).data,
+        enabled: isDropdownOpen && (searchTerm.length >= 2 || searchTerm === String(initialStudentId)),
+        ...defaultQueryOptions,
+        gcTime: 0
+    });
 
     const handleSelectStudent = student => {
         setIsDropdownOpen(false);
         setSearchTerm('');
-        setStudents([]);
         onSelectStudent(student.id);
     };
 
@@ -51,7 +38,6 @@ export const StudentSearch = ({ value, onSelectStudent, initialStudentId }) => {
 
         setIsDropdownOpen(false);
         setSearchTerm('');
-        setStudents([]);
     }, [value]);
 
     return (
@@ -628,53 +614,29 @@ function AdminPortraitView() {
     const initialStudentId = location.state?.studentId ?? null;
 
     const [selectedStudentId, setSelectedStudentId] = useState(initialStudentId);
-    const [studentPortrait, setStudentPortrait] = useState(null);
-    const [loading, setLoading] = useState(false);
     const [activeTab, setActiveTab] = useState('personal');
 
     useEffect(() => {
         setSelectedStudentId(initialStudentId);
     }, [initialStudentId]);
 
-    const { isPending: isLoading } = useQuery({
+    const { data: studentPortrait, isLoading: loading, error: portraitError } = useQuery({
+        queryKey: ['student', selectedStudentId, 'portrait'],
+        queryFn: async () => (await StudentService.getStudentPortrait(selectedStudentId)).data,
+        enabled: Boolean(selectedStudentId),
+        ...defaultQueryOptions,
+        gcTime: 0
+    });
+    const { data: extraData, isLoading: loadingInterests, error: interestsError } = useQuery({
         queryKey: ['student', selectedStudentId, 'extraData'],
-        queryFn: async () => {
-            if (!selectedStudentId) return [];
-
-            const response = await StudentService.getStudentById(selectedStudentId);
-
-            setStudentPortrait(prev => ({
-                ...prev,
-                student_info: response.data || {}
-            }));
-
-            return response.data;
-        },
+        queryFn: async () => (await StudentService.getStudentById(selectedStudentId)).data,
         enabled: Boolean(selectedStudentId),
         ...defaultQueryOptions
     });
 
     useEffect(() => {
-        if (selectedStudentId) {
-            loadStudentPortrait(selectedStudentId);
-        } else {
-            setStudentPortrait(null);
-        }
-    }, [selectedStudentId]);
-
-    const loadStudentPortrait = async studentId => {
-        setLoading(true);
-
-        try {
-            const data = await StudentService.getStudentPortrait(studentId);
-            setStudentPortrait(data.data);
-        } catch (error) {
-            console.error('Ошибка:', error);
-            toast.error('Ошибка при загрузке портрета');
-        } finally {
-            setLoading(false);
-        }
-    };
+        if (portraitError) toast.error('Ошибка при загрузке портрета');
+    }, [portraitError]);
 
     function redirectToGrouping() {
         navigate('/admin/grouping', { state: { studentId: selectedStudentId } });
@@ -741,21 +703,24 @@ function AdminPortraitView() {
                         <div className="layout-grid-personal">
                             <div className="col-left">
                                 <StudentInfoCard student={studentPortrait.student_info} />
-
-                                {isLoading ? (
-                                    <LoadingSpinner
-                                        small
-                                        title="Загрузка дополнительных данных..."
-                                    />
-                                ) : (
-                                    <div></div>
-                                )}
                             </div>
 
                             <div className="col-right">
                                 <div className="dashboard-card">
                                     <h3 className="card-title">Интересы</h3>
-                                    <Empty title="Нет данных об интересах" />
+                                    {loadingInterests ? (
+                                        <LoadingSpinner text="Загрузка интересов..." />
+                                    ) : interestsError ? (
+                                        <Empty title="Не удалось загрузить интересы" />
+                                    ) : extraData?.interests?.length ? (
+                                        <ul>
+                                            {extraData.interests.map(code => (
+                                                <li key={code}>{INTEREST_NAMES[code] ?? code}</li>
+                                            ))}
+                                        </ul>
+                                    ) : (
+                                        <Empty title="Нет данных об интересах" />
+                                    )}
                                 </div>
 
                                 <div className="dashboard-card">

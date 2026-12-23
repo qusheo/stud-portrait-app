@@ -12,9 +12,9 @@ const projectTitleCollator = new Intl.Collator('ru', { sensitivity: 'base', igno
  * @param {Object} props Параметры компонента
  * @param {Object|null} props.value Выбранный проект { id, title }
  * @param {Function} props.onChange Колбэк выбора: (project|null)
- * @param {number} props.selectWidth Ширина селекта
+ * @param {string} [props.className] Класс поля в форме
  */
-function ProjectSelect({ value, onChange, selectWidth }) {
+function ProjectSelect({ value, onChange, className = 'projectSelect' }) {
     const [search, setSearch] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
 
@@ -39,12 +39,11 @@ function ProjectSelect({ value, onChange, selectWidth }) {
 
     return (
         <Select
-            style={{ maxWidth: selectWidth ?? 400, minWidth: selectWidth ?? 400 }}
             showSearch
             filterOption={false}
             onSearch={setSearch}
             placeholder="Начните вводить название проекта"
-            className="projectSelect"
+            className={className}
             value={value?.id ?? undefined}
             options={options}
             loading={isFetching}
